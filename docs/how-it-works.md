@@ -6,6 +6,8 @@ For everyone who uses Arke or explains it to others. The reasons behind it are i
 
 Protecting turns a message, a file or a folder into something nobody can read. Only the right password or key file turns it back. You can send the result by email, keep it on a USB stick or put it in a cloud folder. Whoever finds it sees how large it is, and nothing else.
 
+The apps call this locking and unlocking.
+
 Arke works on your device. It needs no account and sends nothing anywhere. The original stays as it is: Arke makes a protected copy and never deletes anything. Open the copy once before you delete the original.
 
 ## Password or Key File

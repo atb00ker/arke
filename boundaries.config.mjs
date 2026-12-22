@@ -11,7 +11,8 @@ export default {
     {
       name: "core-is-local",
       severity: "error",
-      comment: "packages/core runs on every device: no network, no files, no other crate of the workspace",
+      comment:
+        "packages/core runs on every device: no network, no files, no other crate of the workspace",
       from: "arke",
       to: [...NETWORK, "arke-api", "arke-cli", "arke-files", "arke-wasm", "tempfile"],
     },

@@ -1,5 +1,7 @@
 target
 node_modules
+dist
+test-results
 packages/wasm/pkg
 .DS_Store
 .idea

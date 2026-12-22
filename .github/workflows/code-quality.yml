@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   rust:
-    name: Rust
+    name: Rust and web
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -48,11 +48,37 @@ jobs:
       - name: Run tests
         run: cargo test --workspace --locked
 
-      - name: Install wasm-bindgen
-        run: command -v wasm-bindgen || make tools
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install wasm-bindgen and the web app's packages
+        run: if command -v wasm-bindgen; then pnpm install --frozen-lockfile; else make tools; fi
 
       - name: Test the browser package
         run: make wasm-test
+
+      - name: Check the web app's code
+        run: |
+          pnpm biome ci .
+          pnpm type-check
+
+      - name: Try the web app in the browser
+        run: make web-test
+
+      - name: Keep the results of a failed browser test
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-test-results
+          path: apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   image:
     name: Service image
