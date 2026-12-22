@@ -1,0 +1,9 @@
+.git
+.github
+**/target
+**/node_modules
+**/.env
+**/.env.*
+docs
+packages/core/fixtures
+packages/wasm/pkg

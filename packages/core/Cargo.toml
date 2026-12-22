@@ -1,0 +1,21 @@
+[package]
+name = "arke"
+description = "Protect, open, sign and check text and files without knowing cryptography"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+age.workspace = true
+getrandom.workspace = true
+minisign.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+zxcvbn.workspace = true
+
+[lints]
+workspace = true

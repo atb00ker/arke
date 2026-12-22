@@ -1,0 +1,9 @@
+target
+node_modules
+packages/wasm/pkg
+.DS_Store
+.idea
+CLAUDE.local.md
+.claude/settings.local.json
+.env
+.env.local
