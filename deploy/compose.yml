@@ -1,0 +1,19 @@
+# The optional service. See docs/service.md before others can reach it.
+services:
+  arke:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    image: arke-api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    # The same number twice turns swap off, so content never reaches the disk.
+    mem_limit: 900m
+    memswap_limit: 900m
+    ulimits:
+      core: 0

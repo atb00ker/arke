@@ -1,0 +1,81 @@
+name: Code quality
+
+# Pushes to main run too, because other branches can only read the default branch's caches.
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update --component clippy,rustfmt --target wasm32-unknown-unknown
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+
+      - name: Check import paths
+        run: bash scripts/lint-rust-imports.sh
+
+      - name: Check dependencies between crates
+        run: node scripts/boundaries.mjs
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Install wasm-bindgen
+        run: command -v wasm-bindgen || make tools
+
+      - name: Test the browser package
+        run: make wasm-test
+
+  image:
+    name: Service image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and try the image
+        run: bash scripts/test-image.sh
+
+  markdown:
+    name: Markdown
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run markdownlint
+        run: npx --yes markdownlint-cli@0.48.0 "**/*.md"

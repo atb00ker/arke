@@ -1,0 +1,47 @@
+// Which workspace crates must not depend on which others, checked by `scripts/boundaries.mjs`.
+// Cargo already limits a crate to what its Cargo.toml lists. These rules keep the wrong entries
+// out of it. Dependencies of tests are not checked.
+
+const NETWORK = ["axum", "hyper", "hyper-util", "reqwest", "tokio", "tower-http"];
+const CRYPTOGRAPHY = ["age", "minisign", "sha2", "zxcvbn"];
+
+/** @type {{ forbidden: { name: string, severity: "error" | "warn", comment: string, from: string, to: string[] }[] }} */
+export default {
+  forbidden: [
+    {
+      name: "core-is-local",
+      severity: "error",
+      comment: "packages/core runs on every device: no network, no files, no other crate of the workspace",
+      from: "arke",
+      to: [...NETWORK, "arke-api", "arke-cli", "arke-files", "arke-wasm", "tempfile"],
+    },
+    {
+      name: "files-are-local",
+      severity: "error",
+      comment: "packages/files works on this device only",
+      from: "arke-files",
+      to: [...NETWORK, ...CRYPTOGRAPHY, "arke-api", "arke-cli", "arke-wasm"],
+    },
+    {
+      name: "wasm-is-local",
+      severity: "error",
+      comment: "packages/wasm must not reach the network, and leaves cryptography to packages/core",
+      from: "arke-wasm",
+      to: [...NETWORK, ...CRYPTOGRAPHY, "arke-api", "arke-cli", "arke-files", "web-sys"],
+    },
+    {
+      name: "cli-is-local",
+      severity: "error",
+      comment: "apps/cli works on this device only, and never through the service",
+      from: "arke-cli",
+      to: [...NETWORK, ...CRYPTOGRAPHY, "arke-api"],
+    },
+    {
+      name: "api-keeps-nothing",
+      severity: "error",
+      comment: "apps/api has no storage, and leaves cryptography to packages/core",
+      from: "arke-api",
+      to: [...CRYPTOGRAPHY, "arke-files", "sqlx", "tempfile"],
+    },
+  ],
+};

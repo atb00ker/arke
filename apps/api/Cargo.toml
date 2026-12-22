@@ -1,0 +1,34 @@
+[package]
+name = "arke-api"
+description = "Optional web service that protects, opens, signs and checks messages and keeps nothing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "server"
+path = "src/main.rs"
+
+[dependencies]
+arke.workspace = true
+axum.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true
