@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@wasm/*": ["../../packages/wasm/pkg/*"],
+      "@web/*": ["./src/*"]
+    },
+    "lib": ["DOM", "DOM.Iterable", "ES2023"],
+    "jsx": "react-jsx",
+    "target": "ES2022",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "noUncheckedSideEffectImports": true,
+    "noUncheckedIndexedAccess": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "types": ["node"]
+  },
+  "include": ["src", "e2e", "rsbuild.config.ts", "playwright.config.ts"]
+}

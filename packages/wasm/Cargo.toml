@@ -1,6 +1,6 @@
 [package]
 name = "arke-wasm"
-description = "Arke for the browser: text is protected, opened and signed without leaving the page"
+description = "Arke for the browser: text and files are protected, opened and signed without leaving the page"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

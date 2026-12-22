@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope/index.css";
+@import "@fontsource-variable/sora/index.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+
+/*
+ * Each color is a light-dark() pair and follows the color scheme of the page: the one of the
+ * system, or the one chosen in Settings (settings/preferences.ts).
+ */
+@theme {
+  --color-canvas: light-dark(#f4f6f5, #16181d);
+  --color-surface: light-dark(#ffffff, #1f2228);
+  --color-raised: light-dark(#eaf0ec, #272b33);
+  --color-line: light-dark(#d5ddd8, #363c46);
+  --color-fg: light-dark(#16181d, #f3f5f4);
+  --color-muted: light-dark(#4e5751, #a9b3ac);
+  --color-ok: light-dark(#157a4e, #3ddc97);
+  --color-ok-surface: light-dark(#e2f3ea, #1c2e25);
+  --color-ok-line: light-dark(#a9d9bf, #2f6b4d);
+  --color-danger: light-dark(#b3261e, #ff9b8a);
+  --color-danger-surface: light-dark(#fbe3df, #3d2326);
+  --color-notice: light-dark(#4a3407, #f7e6c4);
+  --color-notice-surface: light-dark(#fbf1dc, #2a2414);
+  --color-notice-line: light-dark(#e8cf98, #5a4a22);
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-display: "Sora Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Read where they are used, because a part of the page can have the other accent. */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+}
+
+/* Mint protects and amber signs, so that nobody takes one for the other. */
+:root,
+[data-accent="protect"] {
+  --accent: light-dark(#157a4e, #3ddc97);
+  --on-accent: light-dark(#ffffff, #0e1a13);
+}
+
+[data-accent="sign"] {
+  --accent: light-dark(#8a5a0b, #f2b84b);
+  --on-accent: light-dark(#ffffff, #2a1d05);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  label:has(input),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input[type="radio"],
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+}
+
+@utility panel {
+  @apply flex min-w-0 flex-col gap-4 rounded-[14px] border border-line bg-surface p-4 sm:p-[22px];
+}
+
+@utility panel-title {
+  @apply font-display text-[21px] leading-tight font-semibold;
+}
+
+@utility field-label {
+  @apply text-[13px] font-extrabold text-muted;
+}
+
+@utility field {
+  @apply w-full min-w-0 rounded-[10px] border border-line bg-canvas px-3.5 py-2.5 text-base text-fg;
+}
+
+@utility hint {
+  @apply text-sm text-muted;
+}
+
+/* Protected text, signatures and public keys: long, and without a place to break. */
+@utility code-box {
+  @apply m-0 max-h-72 overflow-auto rounded-[10px] border border-line bg-canvas px-4 py-3.5 font-mono text-[13px] leading-relaxed break-all whitespace-pre-wrap;
+}

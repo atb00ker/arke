@@ -2,6 +2,8 @@
 .github
 **/target
 **/node_modules
+**/dist
+apps/web
 **/.env
 **/.env.*
 docs

@@ -11,6 +11,17 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      web-dependencies:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker
     directory: /apps/api
     schedule:

@@ -15,6 +15,11 @@ use arke::{
 use js_sys::{Error, Reflect};
 use wasm_bindgen::prelude::*;
 
+/// Room for what protecting adds, so that the memory of a large file is taken once and not doubled
+/// while it grows: 16 bytes for each 64 KiB, and the beginning with its locks.
+const ROOM_SHARE: usize = 4096;
+const ROOM: usize = 64 * 1024;
+
 type Result<T> = std::result::Result<T, Error>;
 
 #[wasm_bindgen(js_name = generatePassword)]
@@ -52,18 +57,30 @@ pub fn protect_with_password(
     password: &str,
     effort: Option<EffortChoice>,
 ) -> Result<String> {
-    let protection = Protection::Password {
-        password: Password::new(password),
-        effort: effort.map(Effort::from).unwrap_or_default(),
-    };
-    arke::protect_text(text, &protection).map_err(to_error)
+    arke::protect_text(text, &password_protection(password, effort)).map_err(to_error)
 }
 
 #[wasm_bindgen(js_name = protectWithLocks)]
 pub fn protect_with_locks(text: &str, locks: Vec<String>) -> Result<String> {
-    let locks: arke::Result<Vec<Lock>> = locks.iter().map(|lock| lock.parse()).collect();
-    locks
-        .and_then(|locks| arke::protect_text(text, &Protection::Locks(locks)))
+    lock_protection(&locks)
+        .and_then(|protection| arke::protect_text(text, &protection))
+        .map_err(to_error)
+}
+
+/// Protects a file. The page holds all of it in memory, so it has to limit the size.
+#[wasm_bindgen(js_name = protectFileWithPassword)]
+pub fn protect_file_with_password(
+    content: &[u8],
+    password: &str,
+    effort: Option<EffortChoice>,
+) -> Result<Vec<u8>> {
+    protect_file(content, &password_protection(password, effort)).map_err(to_error)
+}
+
+#[wasm_bindgen(js_name = protectFileWithLocks)]
+pub fn protect_file_with_locks(content: &[u8], locks: Vec<String>) -> Result<Vec<u8>> {
+    lock_protection(&locks)
+        .and_then(|protection| protect_file(content, &protection))
         .map_err(to_error)
 }
 
@@ -71,6 +88,14 @@ pub fn protect_with_locks(text: &str, locks: Vec<String>) -> Result<String> {
 #[wasm_bindgen(js_name = needsKeyFile)]
 pub fn needs_key_file(text: &str) -> Result<bool> {
     arke::needed_text(text)
+        .map(|needed| needed == Needed::KeyFile)
+        .map_err(to_error)
+}
+
+/// The same for a protected file, of which the beginning is enough.
+#[wasm_bindgen(js_name = fileNeedsKeyFile)]
+pub fn file_needs_key_file(start: &[u8]) -> Result<bool> {
+    arke::needed(start)
         .map(|needed| needed == Needed::KeyFile)
         .map_err(to_error)
 }
@@ -89,6 +114,23 @@ pub fn open_with_key_file(
 ) -> Result<String> {
     KeyFile::parse(key_file, to_password(key_password).as_ref())
         .and_then(|key_file| arke::open_text(text, &key_file.into()))
+        .map_err(to_error)
+}
+
+#[wasm_bindgen(js_name = openFileWithPassword)]
+pub fn open_file_with_password(content: &[u8], password: &str) -> Result<Vec<u8>> {
+    open_file(content, &Secret::from(Password::new(password))).map_err(to_error)
+}
+
+/// The password is the one the key file was saved with, if any.
+#[wasm_bindgen(js_name = openFileWithKeyFile)]
+pub fn open_file_with_key_file(
+    content: &[u8],
+    key_file: &str,
+    key_password: Option<String>,
+) -> Result<Vec<u8>> {
+    KeyFile::parse(key_file, to_password(key_password).as_ref())
+        .and_then(|key_file| open_file(content, &key_file.into()))
         .map_err(to_error)
 }
 
@@ -151,26 +193,55 @@ pub fn signer_check_code(signer: &str) -> Result<String> {
         .map_err(to_error)
 }
 
-/// Gives the signature, to send along with the text. The text itself stays readable.
-#[wasm_bindgen(js_name = signText)]
-pub fn sign_text(
-    text: &str,
+/// Gives the signature of a text, as the bytes of its UTF-8 form, or of a file. Send it along with
+/// the content, which itself stays readable.
+#[wasm_bindgen]
+pub fn sign(
+    content: &[u8],
     signing_key: &str,
     key_password: Option<String>,
     note: &str,
 ) -> Result<String> {
     SigningKey::parse(signing_key, to_password(key_password).as_ref())
-        .and_then(|key| arke::sign(text.as_bytes(), &key, note))
+        .and_then(|key| arke::sign(content, &key, note))
         .map_err(to_error)
 }
 
 /// Gives the signer's note when the signature is right, and fails when it is not.
-#[wasm_bindgen(js_name = checkText)]
-pub fn check_text(text: &str, signature: &str, signer: &str) -> Result<String> {
+#[wasm_bindgen]
+pub fn check(content: &[u8], signature: &str, signer: &str) -> Result<String> {
     signer
         .parse()
-        .and_then(|signer| arke::check(Cursor::new(text), signature, &signer))
+        .and_then(|signer| arke::check(Cursor::new(content), signature, &signer))
         .map_err(to_error)
+}
+
+fn password_protection(password: &str, effort: Option<EffortChoice>) -> Protection {
+    Protection::Password {
+        password: Password::new(password),
+        effort: effort.map(Effort::from).unwrap_or_default(),
+    }
+}
+
+fn lock_protection(locks: &[String]) -> arke::Result<Protection> {
+    locks
+        .iter()
+        .map(|lock| lock.parse())
+        .collect::<arke::Result<Vec<Lock>>>()
+        .map(Protection::Locks)
+}
+
+fn protect_file(content: &[u8], protection: &Protection) -> arke::Result<Vec<u8>> {
+    let mut output = Vec::with_capacity(content.len() + content.len() / ROOM_SHARE + ROOM);
+    arke::protect(content, &mut output, protection)?;
+    Ok(output)
+}
+
+fn open_file(content: &[u8], secret: &Secret) -> arke::Result<Vec<u8>> {
+    // The content is never longer than what protects it.
+    let mut output = Vec::with_capacity(content.len());
+    arke::open(content, &mut output, secret)?;
+    Ok(output)
 }
 
 fn to_password(text: Option<String>) -> Option<Password> {

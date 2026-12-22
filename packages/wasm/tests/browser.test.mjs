@@ -47,14 +47,26 @@ test("protects and opens a text with a key file", () => {
   fails(() => arke.protectWithLocks(TEXT, []), "LOCK_NEEDED");
 });
 
-test("signs and checks a text", () => {
+test("protects and opens a file", () => {
+  const file = crypto.getRandomValues(new Uint8Array(60_000));
+  const withPassword = arke.protectFileWithPassword(file, PASSWORD, arke.Effort.Faster);
+  assert.equal(arke.fileNeedsKeyFile(withPassword.slice(0, 1000)), false);
+  assert.deepEqual(arke.openFileWithPassword(withPassword, PASSWORD), file);
+  fails(() => arke.openFileWithPassword(withPassword.slice(0, -1), PASSWORD), "DAMAGED");
+  fails(() => arke.fileNeedsKeyFile(file), "NOT_PROTECTED");
+
+  const sam = arke.generateKeyFile();
+  const withLock = arke.protectFileWithLocks(file, [sam.public]);
+  assert.equal(arke.fileNeedsKeyFile(withLock), true);
+  assert.deepEqual(arke.openFileWithKeyFile(withLock, sam.secret), file);
+});
+
+test("signs and checks content", () => {
   const sam = arke.generateSigningKey();
-  const signature = arke.signText(TEXT, sam.secret, undefined, "2026-12-22");
-  assert.equal(arke.checkText(TEXT, signature, sam.public), "2026-12-22");
+  const content = new TextEncoder().encode(TEXT);
+  const signature = arke.sign(content, sam.secret, undefined, "2026-12-22");
+  assert.equal(arke.check(content, signature, sam.public), "2026-12-22");
   assert.equal(arke.signerCheckCode(sam.public), sam.checkCode);
-  fails(() => arke.checkText("Meet me at one", signature, sam.public), "CHANGED");
-  fails(
-    () => arke.checkText(TEXT, signature, arke.generateSigningKey().public),
-    "WRONG_SIGNER"
-  );
+  fails(() => arke.check(content.slice(1), signature, sam.public), "CHANGED");
+  fails(() => arke.check(content, signature, arke.generateSigningKey().public), "WRONG_SIGNER");
 });

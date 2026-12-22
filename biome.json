@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "defaultBranch": "main", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!**/target"] },
+  "formatter": {
+    "enabled": true,
+    "useEditorconfig": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": { "noExcessiveCognitiveComplexity": "warn" },
+      "suspicious": { "noExplicitAny": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/src/**"],
+      "linter": {
+        "rules": {
+          "suspicious": { "noConsole": "error" },
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Everything stays on this device. Only src/engine/index.ts loads the library.",
+                  "XMLHttpRequest": "Everything stays on this device.",
+                  "WebSocket": "Everything stays on this device.",
+                  "EventSource": "Everything stays on this device."
+                }
+              }
+            },
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "./*": "Use @web/* for internal imports.",
+                  "../*": "Use @web/* for internal imports."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "css": { "parser": { "tailwindDirectives": true } },
+  "javascript": { "formatter": { "quoteStyle": "double", "trailingCommas": "es5" } },
+  "markdown": { "formatter": { "enabled": false } }
+}
