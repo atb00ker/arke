@@ -163,7 +163,7 @@ fn check(arguments: &Check) -> Result<()> {
     if note.is_empty() {
         Ok(())
     } else {
-        tell(&format!("Their note: {note}"))
+        tell(&format!("Their note: {}", printable(&note)))
     }
 }
 

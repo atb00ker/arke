@@ -139,8 +139,12 @@ pub(crate) fn unpack(reader: impl Read, target: &mut dyn Target) -> Result<()> {
 fn unpack_file(entry: &mut Entry<impl Read>, target: &mut dyn Target, name: &Path) -> Result<()> {
     let mut file = target.add_file(name)?;
     io::copy(entry, &mut file)?;
+    // Whoever made the archive chose the time, and not every number is one.
+    let modified = UNIX_EPOCH
+        .checked_add(Duration::from_secs(entry.header().mtime()?))
+        .ok_or(arke::Error::Damaged)?;
     let details = Details {
-        modified: UNIX_EPOCH + Duration::from_secs(entry.header().mtime()?),
+        modified,
         is_program: entry.header().mode()? & 0o100 != 0,
     };
     target.finish_file(file, name, details)
