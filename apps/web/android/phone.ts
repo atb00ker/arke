@@ -33,7 +33,13 @@ export async function open(): Promise<Page> {
   [device] = await _android.devices();
   if (!device) throw new Error("no emulator");
   const view = await device.webView({ pkg: APP });
-  return view.page();
+  const page = await view.page();
+  page.setDefaultTimeout(120_000);
+  // A phone that just started takes long to draw its first page, and nothing can be tapped before.
+  await page.evaluate(
+    () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
+  );
+  return page;
 }
 
 /** Runs a command that writes files, once the storage of a phone that just started takes them. */

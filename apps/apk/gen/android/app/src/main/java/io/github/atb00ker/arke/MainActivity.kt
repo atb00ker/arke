@@ -1,5 +1,6 @@
 package io.github.atb00ker.arke
 
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -47,7 +48,7 @@ class MainActivity : TauriActivity() {
 
   /** The bars take the page's own background. */
   fun paint(color: Int, dark: Boolean) {
-    frame.setBackgroundColor(color)
+    window.setBackgroundDrawable(ColorDrawable(color))
     val bars = WindowCompat.getInsetsController(window, frame)
     bars.isAppearanceLightStatusBars = !dark
     bars.isAppearanceLightNavigationBars = !dark
