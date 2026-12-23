@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "paths": {
+      "@android/*": ["./android/*"],
       "@linux/*": ["./linux/*"],
       "@wasm/*": ["../../packages/wasm/pkg/*"],
       "@web/*": ["./src/*"]
@@ -21,5 +22,5 @@
     "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["src", "e2e", "linux", "*.config.ts"]
+  "include": ["src", "android", "e2e", "linux", "*.config.ts"]
 }

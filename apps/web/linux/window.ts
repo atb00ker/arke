@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 
 const APP = process.env.ARKE_APP ?? "../../packages/native/target/debug/arke-desktop";
-const SHOTS = "test-results/linux";
+const SHOTS = process.env.ARKE_SCREENSHOTS ?? "test-results/linux";
 const DRIVER = "http://127.0.0.1:4455";
 /** The name of an element in the answers of a WebDriver. */
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";

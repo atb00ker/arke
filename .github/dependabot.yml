@@ -1,7 +1,9 @@
 version: 2
 updates:
   - package-ecosystem: cargo
-    directory: /
+    directories:
+      - /
+      - /packages/native
     schedule:
       interval: weekly
     cooldown:
@@ -31,6 +33,13 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: gradle
+    directory: /apps/apk/gen/android
     schedule:
       interval: monthly
     cooldown:

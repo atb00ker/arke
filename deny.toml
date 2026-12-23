@@ -1,4 +1,4 @@
-# Dependency policy for `cargo deny` (`make audit`, the Security workflow).
+# Dependency policy for `cargo deny` (`make audit`, the Security workflow), for both workspaces.
 
 [advisories]
 # Vulnerabilities and unsound crates always fail. An unmaintained crate fails only as a direct
@@ -10,7 +10,19 @@ ignore = []
 
 [licenses]
 confidence-threshold = 0.9
-allow = ["Apache-2.0", "BSD-3-Clause", "MIT", "Unicode-3.0"]
+# Permissive licenses only, plus MPL-2.0: the CSS parser of Tauri, whose changed files would have to
+# stay open.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+# Some are only in the workspace of the desktop and Android apps.
+unused-allowed-license = "allow"
 
 # The workspace crates are unpublished and carry the project's own license.
 [licenses.private]

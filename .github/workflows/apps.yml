@@ -1,0 +1,230 @@
+name: Installed apps
+
+# The installed apps hold the web app, so they are built when one of them changes. They need the
+# Android SDK or WebKitGTK and take longer than the rest. The APK carries this machine's debug key
+# (DotMCP app distribution).
+on:
+  pull_request:
+    paths: &paths
+      - "apps/apk/**"
+      - "apps/dap/**"
+      - "apps/web/**"
+      - "packages/core/**"
+      - "packages/files/**"
+      - "packages/native/**"
+      - "packages/wasm/**"
+      - "scripts/android-emulator.sh"
+      - "scripts/linux-desktop.sh"
+      - ".github/workflows/apps.yml"
+  push:
+    branches: ["main"]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Shared code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update --component clippy,rustfmt
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: packages/native -> target
+
+      - name: Format, lint and test
+        run: make native-check
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev webkit2gtk-driver xvfb dbus xdotool
+
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update --target wasm32-unknown-unknown
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: linux
+          workspaces: |
+            . -> target
+            packages/native -> target
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install wasm-bindgen and the packages
+        run: if command -v wasm-bindgen; then pnpm install --frozen-lockfile; else make tools; fi
+
+      - name: Build the package
+        run: make deb
+
+      - name: Upload the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arke-deb
+          path: packages/native/target/release/bundle/deb/*.deb
+          retention-days: 7
+
+      - name: Use the app
+        timeout-minutes: 10
+        env:
+          ARKE_APP: ${{ github.workspace }}/packages/native/target/release/arke-desktop
+          ARKE_SCREENSHOTS: ${{ runner.temp }}/screenshots
+        run: bash scripts/linux-desktop.sh pnpm --filter @arke/web test:linux
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Setup Rust
+        run: >-
+          rustup toolchain install stable --profile minimal --no-self-update
+          --target wasm32-unknown-unknown,aarch64-linux-android,x86_64-linux-android
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: android
+          workspaces: |
+            . -> target
+            packages/native -> target
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install wasm-bindgen and the packages
+        run: if command -v wasm-bindgen; then pnpm install --frozen-lockfile; else make tools; fi
+
+      # The APK for phones, and the same app for the emulator's processor with an open page.
+      - name: Build the APKs
+        id: build
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          mkdir -p "$RUNNER_TEMP/apk"
+          output=apps/apk/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+          make apk
+          cp "$output" "$RUNNER_TEMP/apk/arke.apk"
+          pnpm --filter @arke/apk tauri android build --apk --target x86_64 --features testing
+          cp "$output" "$RUNNER_TEMP/apk/test.apk"
+
+      - name: Check that the app has no permission
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          permissions=$("${tools}aapt2" dump permissions "$RUNNER_TEMP/apk/arke.apk" | grep uses-permission |
+            grep -v DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION || true)
+          echo "$permissions"
+          test -z "$permissions"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arke-apk
+          path: ${{ runner.temp }}/apk/arke.apk
+          retention-days: 7
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start an emulator
+        timeout-minutes: 20
+        run: bash scripts/android-emulator.sh
+
+      - name: Use the app on the emulator
+        id: use
+        timeout-minutes: 12
+        env:
+          ARKE_APK: ${{ runner.temp }}/apk/test.apk
+          ARKE_SCREENSHOTS: ${{ runner.temp }}/screenshots
+        run: |
+          PATH="$ANDROID_HOME/platform-tools:$PATH" pnpm --filter @arke/web test:android
+
+      - name: Keep the app's log
+        if: ${{ failure() && steps.use.outcome == 'failure' }}
+        timeout-minutes: 2
+        run: '"$ANDROID_HOME/platform-tools/adb" logcat -d | grep -iE "arke|tauri|chromium|AndroidRuntime" | tail -200'
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7
+          if-no-files-found: ignore

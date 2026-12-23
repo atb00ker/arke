@@ -13,9 +13,10 @@ Arke lets people protect and sign messages, files and folders without knowing cr
 - Never change or delete the original, never overwrite, and leave nothing behind after a failure. Content of a protected folder may come from a stranger.
 - `apps/web` calls the library only through `src/engine`, in a worker, and stores the public halves of keys and nothing secret ([ADR 004](docs/adr/004-web-app.md)). Signing is amber and protecting is mint, everywhere.
 - Never log or print passwords, keys or content, and never put them in an error or in `Debug` output. The service logs the route, never the address as sent.
+- The apps show the pages of `apps/web`. A page asks `packages/native` through `src/device` and gets a number for a file or folder, never its path. The Android app has no permission, not even for the internet ([ADR 005](docs/adr/005-apps.md)).
 - Rust uses `crate::` paths (no `super::` outside test modules).
 - No backward compatibility before `1.0.0`: delete old code instead of supporting it. Files that people made must still open.
 
 ## Checks
 
-`make check` before every push (`make tools` once). It tries the web app in Google Chrome; `CHROME_PATH` names another Chromium. For Markdown run `npx markdownlint-cli@0.48.0 "**/*.md" --ignore-path .gitignore`. After a dependency change run `make audit`, and `make image-test` after a change to the image. The fixtures in `packages/core/fixtures` come from the reference tools: never replace them with files that Arke made.
+`make check` before every push (`make tools` once). It tries the web app in Google Chrome; `CHROME_PATH` names another Chromium. For Markdown run `npx markdownlint-cli@0.48.0 "**/*.md" --ignore-path .gitignore`. After a change to `packages/native`, `apps/dap` or `apps/apk` run `make native-check` and `make desktop-test` (WebKitGTK, [packages/native](packages/native/README.md)). After a dependency change run `make audit`, and `make image-test` after a change to the image. The fixtures in `packages/core/fixtures` come from the reference tools: never replace them with files that Arke made.

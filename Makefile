@@ -1,24 +1,29 @@
-.PHONY: help test check wasm wasm-test web web-dev web-test server image-test audit tools
+.PHONY: help test check wasm wasm-test web web-dev web-test native-check deb desktop-test apk server image-test audit tools
 
 .DEFAULT_GOAL := help
 
 WASM_BINDGEN_VERSION := 0.2.130
 WASM_TARGET := wasm32-unknown-unknown
+NATIVE := --manifest-path packages/native/Cargo.toml
 WASM_PACKAGE := packages/wasm/pkg
 
 help:
 	@echo "Targets:"
-	@echo "  check       Format, lint and test everything but the image"
-	@echo "  test        Run the Rust tests"
-	@echo "  wasm        Build the browser package into $(WASM_PACKAGE)"
-	@echo "  wasm-test   Test the browser package in Node.js"
-	@echo "  web         Build the web app into apps/web/dist"
-	@echo "  web-dev     Run the web app on port 4000"
-	@echo "  web-test    Try the built web app in Google Chrome"
-	@echo "  server      Run the optional web service on port 3000"
-	@echo "  image-test  Build the service's container image and try it (needs Docker)"
-	@echo "  audit       Dependency advisories, licenses and sources (needs cargo-deny, pnpm and the network)"
-	@echo "  tools       Install what the browser package and the web app need"
+	@echo "  check         Format, lint and test everything but the image"
+	@echo "  test          Run the Rust tests"
+	@echo "  wasm          Build the browser package into $(WASM_PACKAGE)"
+	@echo "  wasm-test     Test the browser package in Node.js"
+	@echo "  web           Build the web app into apps/web/dist"
+	@echo "  web-dev       Run the web app on port 4000"
+	@echo "  web-test      Try the built web app in Google Chrome"
+	@echo "  native-check  Format, lint and test the desktop and Android apps (packages/native/README.md)"
+	@echo "  deb           Build the desktop app for Linux (apps/dap/README.md)"
+	@echo "  desktop-test  Try the desktop app in its own window"
+	@echo "  apk           Build the Android app (apps/apk/README.md)"
+	@echo "  server        Run the optional web service on port 3000"
+	@echo "  image-test    Build the service's container image and try it (needs Docker)"
+	@echo "  audit         Dependency advisories, licenses and sources (needs cargo-deny, pnpm and the network)"
+	@echo "  tools         Install what the browser package and the web app need"
 
 test:
 	cargo test --workspace
@@ -50,6 +55,22 @@ web-dev: wasm
 web-test: web
 	pnpm --filter @arke/web e2e
 
+native-check:
+	mkdir -p apps/web/dist
+	cargo fmt $(NATIVE) --all --check
+	cargo clippy $(NATIVE) --workspace --all-targets --locked -- -D warnings
+	cargo test $(NATIVE) --workspace --locked
+
+deb: web
+	pnpm --filter @arke/dap tauri build --bundles deb
+
+desktop-test: web
+	cargo build $(NATIVE) -p arke-dap --features custom-protocol
+	bash scripts/linux-desktop.sh pnpm --filter @arke/web test:linux
+
+apk: web
+	pnpm --filter @arke/apk tauri android build --apk --target aarch64
+
 server:
 	cargo run -p arke-api
 
@@ -58,6 +79,7 @@ image-test:
 
 audit:
 	cargo deny check
+	cargo deny $(NATIVE) --all-features check
 	pnpm audit --prod
 
 tools:
