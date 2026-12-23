@@ -1,6 +1,6 @@
 # The Optional Service
 
-A small web service that protects, opens, signs and checks messages for programs that cannot run the library. **Content sent to it leaves the device.** Read [ADR 003](adr/003-optional-service.md) for what it can and cannot promise, and prefer the library, the browser package or the command line tool.
+A small web service that protects, opens, signs and checks messages for programs that cannot run the library. **Content sent to it leaves the device.** Read [ADR 003](adr/003-optional-service.md) for what it can and cannot promise and [Data on the Server](server-data.md) for what it sees, and prefer the library, the browser package or the command line tool.
 
 ## Run It
 
