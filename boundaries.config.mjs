@@ -1,6 +1,7 @@
 // Which workspace crates must not depend on which others, checked by `scripts/boundaries.mjs`.
 // Cargo already limits a crate to what its Cargo.toml lists. These rules keep the wrong entries
 // out of it. Dependencies of tests are not checked.
+// `only` lists everything a crate may depend on, so a new dependency fails until it is approved.
 
 const NETWORK = ["axum", "hyper", "hyper-util", "reqwest", "tokio", "tower-http"];
 const NATIVE_NETWORK = [
@@ -12,9 +13,25 @@ const NATIVE_NETWORK = [
 ];
 const CRYPTOGRAPHY = ["age", "minisign", "sha2", "zxcvbn"];
 
-/** @type {{ forbidden: { name: string, severity: "error" | "warn", comment: string, from: string, to: string[] }[] }} */
+/** @type {{ forbidden: { name: string, severity: "error" | "warn", comment: string, from: string, to?: string[], only?: string[] }[] }} */
 export default {
   forbidden: [
+    {
+      name: "core-approved-only",
+      severity: "error",
+      comment:
+        "packages/core may depend on these crates only. Put IO, frameworks and SDKs behind a port in an adapter crate; only the owner approves a new one (DotMCP domain-driven-design skill)",
+      from: "arke",
+      only: [
+        "age",
+        "getrandom",
+        "minisign",
+        "sha2",
+        "thiserror",
+        "unicode-normalization",
+        "zxcvbn",
+      ],
+    },
     {
       name: "core-is-local",
       severity: "error",
