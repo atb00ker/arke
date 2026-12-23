@@ -1,3 +1,5 @@
+import { UpdateNotice } from "@web/components/UpdateNotice";
+import { startPwa } from "@web/pwa/release";
 import "@web/assets/styles/main.css";
 import { ErrorBoundary } from "@web/components/ErrorBoundary";
 import { isPhone } from "@web/device";
@@ -22,7 +24,10 @@ if (container) {
         <ErrorBoundary>
           <AppRouter />
         </ErrorBoundary>
+        <UpdateNotice />
       </BrowserRouter>
     </StrictMode>
   );
 }
+
+startPwa();

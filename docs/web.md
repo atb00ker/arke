@@ -13,7 +13,7 @@
 server {
   root /srv/arke;
 
-  add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+  add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
   add_header X-Content-Type-Options nosniff always;
   add_header Cache-Control $arke_cache always;
 
@@ -37,5 +37,6 @@ The browser tests run with the same policy (`apps/web/e2e/server.mjs`).
 | --- | --- |
 | `arke.keys` | Names, public halves and digits of keys, and whether the digits were compared |
 | `arke.preferences` | The theme and the usual protection level |
+| `app-files-…` (cache) | The page's own files, so it opens without a connection ([pwa.md](pwa.md)) |
 
 Text a person types stays while they move between the pages and is gone when the tab closes.
