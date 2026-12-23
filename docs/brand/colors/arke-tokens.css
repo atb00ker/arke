@@ -1,0 +1,17 @@
+/* The colors of the web app (apps/web/src/assets/styles/main.css), light first, then dark. */
+:root {
+  color-scheme: light dark;
+  --color-canvas: light-dark(#f4f6f5, #16181d);
+  --color-surface: light-dark(#ffffff, #1f2228);
+  --color-raised: light-dark(#eaf0ec, #272b33);
+  --color-line: light-dark(#d5ddd8, #363c46);
+  --color-fg: light-dark(#16181d, #f3f5f4);
+  --color-muted: light-dark(#4e5751, #a9b3ac);
+  --color-protect: light-dark(#157a4e, #3ddc97);
+  --color-on-protect: light-dark(#ffffff, #0e1a13);
+  --color-sign: light-dark(#8a5a0b, #f2b84b);
+  --color-on-sign: light-dark(#ffffff, #2a1d05);
+  --font-display: Sora, system-ui, sans-serif;
+  --font-sans: Manrope, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
