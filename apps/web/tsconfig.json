@@ -22,5 +22,5 @@
     "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["src", "android", "e2e", "linux", "*.config.ts"]
+  "include": ["src", "pwa", "android", "e2e", "linux", "*.config.ts"]
 }

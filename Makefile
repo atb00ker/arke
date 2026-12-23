@@ -53,6 +53,7 @@ web-dev: wasm
 	pnpm --filter @arke/web dev
 
 web-test: web
+	pnpm --filter @arke/web test
 	pnpm --filter @arke/web e2e
 
 native-check:

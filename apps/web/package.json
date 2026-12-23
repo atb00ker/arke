@@ -4,13 +4,17 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "imports": {
+    "#pwa": "./pwa/plugin.ts"
+  },
   "scripts": {
     "dev": "rsbuild dev",
     "build": "rsbuild build",
     "type-check": "tsc --noEmit",
     "e2e": "playwright test",
     "test:linux": "playwright test --config playwright.linux.config.ts",
-    "test:android": "playwright test --config playwright.android.config.ts"
+    "test:android": "playwright test --config playwright.android.config.ts",
+    "test": "node --test pwa/worker.check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
