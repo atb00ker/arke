@@ -36,6 +36,10 @@ export async function open(): Promise<Page> {
   return view.page();
 }
 
+/** Runs a command that writes files, once the storage of a phone that just started takes them. */
+export const prepare = (command: string) =>
+  expect(() => shell(command)).toPass({ timeout: 90_000 });
+
 /** Taps something outside of the page, once it stands still. */
 export async function tap(what: RegExp) {
   let bounds = "";
@@ -44,18 +48,21 @@ export async function tap(what: RegExp) {
     const before = bounds;
     const node = screen.match(/<node [^>]*>/g)?.find((node) => what.test(node));
     bounds = node?.match(/bounds="([^"]*)"/)?.[1] ?? "";
-    expect(bounds, String(what)).toBeTruthy();
+    const words = [...screen.matchAll(/text="([^"]+)"/g)].map(([, text]) => text);
+    expect(bounds, `${what} among ${words.join(", ")}`).toBeTruthy();
     expect(bounds, String(what)).toBe(before);
   }).toPass({ timeout: 60_000 });
   const [left = 0, top = 0, right = 0, bottom = 0] = (bounds.match(/\d+/g) ?? []).map(Number);
   shell("input", "tap", String((left + right) >> 1), String((top + bottom) >> 1));
 }
 
-/**
- * Allows the folder that Android's picker shows. The picker starts where it was last, which the
- * test sets by opening a folder in it once.
- */
-export async function allowFolder() {
+/** Walks through Android's picker to a folder, and allows the app to use it. */
+export async function pickFolder(...names: string[]) {
+  for (const name of names) {
+    await tap(new RegExp(`text="${name}"`));
+    // The button for the folder before stays until the next one is there.
+    shell("sleep", "2");
+  }
   await tap(/text="use this folder"/i);
   await tap(/text="allow"/i);
 }

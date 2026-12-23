@@ -1,4 +1,4 @@
-import { allowFolder, back, install, open, shell, shot, tap } from "@android/phone";
+import { back, install, open, pickFolder, prepare, shell, shot, tap } from "@android/phone";
 import { expect, type Page, test } from "@playwright/test";
 
 const PASSWORD = "ocean-lamp-seven-gravel-tulip";
@@ -10,9 +10,9 @@ const start = (page: Page, name: string) => page.getByRole("link", { name }).cli
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
 test("locks a folder of the phone and unlocks it", async () => {
-  shell(`rm -rf ${DOCUMENTS}/*; mkdir -p '${DOCUMENTS}/Trip/Day 1'`);
-  shell(`echo -n 'Meet at noon' > '${DOCUMENTS}/Trip/plan.txt'`);
-  shell(`head -c 3000000 /dev/urandom > '${DOCUMENTS}/Trip/Day 1/beach.jpg'`);
+  await prepare(`rm -rf ${DOCUMENTS}/*; mkdir -p '${DOCUMENTS}/Trip/Day 1'`);
+  await prepare(`echo -n 'Meet at noon' > '${DOCUMENTS}/Trip/plan.txt'`);
+  await prepare(`head -c 3000000 /dev/urandom > '${DOCUMENTS}/Trip/Day 1/beach.jpg'`);
   const photo = shell(`sha256sum < '${DOCUMENTS}/Trip/Day 1/beach.jpg'`);
 
   const uninstall = install();
@@ -33,16 +33,12 @@ test("locks a folder of the phone and unlocks it", async () => {
 
     await start(app, "Lock Files");
     await press(app, "Choose Folder");
-    await tap(/text="documents"/i);
-    await tap(/text="Trip"/);
-    await allowFolder();
+    await pickFolder("Documents", "Trip");
     await expect(app.getByText("2 files, 3.0 MB")).toBeVisible();
     await expect(app.getByRole("button", { name: "Lock Folder" })).toBeDisabled();
     await press(app, "Save The Locked File In A Folder");
-    shot("picker");
     // The picker opens inside of the folder from before.
-    await tap(/text="documents"/i);
-    await allowFolder();
+    await pickFolder("Documents");
     await app.getByLabel("Password", { exact: true }).fill(PASSWORD);
     shot("lock-folder");
     await press(app, "Lock Folder");
