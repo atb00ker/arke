@@ -30,7 +30,7 @@ impl Case {
     }
 
     /// Writes a protected folder with one entry of the given kind, as a stranger could.
-    fn hostile(&self, name: &str, kind: EntryType) -> PathBuf {
+    fn hostile(&self, name: &str, kind: EntryType, modified: u64) -> PathBuf {
         let path = self.path("hostile.age");
         let file = fs::File::create(&path).expect("creates");
         let mut writer = protected_writer(file, &self.protection).expect("protects");
@@ -41,6 +41,7 @@ impl Case {
         header.set_link_name("/etc").expect("link");
         header.set_size(0);
         header.set_mode(0o777);
+        header.set_mtime(modified);
         header.set_cksum();
         let mut builder = Builder::new(writer);
         builder.append(&header, std::io::empty()).expect("appends");
@@ -219,12 +220,21 @@ fn entries_of_a_stranger_stay_inside() {
         ("sparse", EntryType::GNUSparse),
         ("pipe", EntryType::Fifo),
     ] {
-        let hostile = case.hostile(name, kind);
+        let hostile = case.hostile(name, kind, 0);
         let result = open_path(&hostile, &case.path("back"), &case.secret);
         assert!(result.is_err(), "{name}");
         assert_eq!(case.names(), ["hostile.age"], "{name}");
     }
     assert!(!Path::new("/tmp/arke-outside").exists());
+}
+
+#[test]
+fn an_impossible_time_of_a_stranger_is_damage() {
+    let case = Case::new();
+    let hostile = case.hostile("file", EntryType::Regular, u64::MAX);
+    let result = open_path(&hostile, &case.path("back"), &case.secret);
+    assert!(result.is_err());
+    assert_eq!(case.names(), ["hostile.age"]);
 }
 
 #[cfg(unix)]

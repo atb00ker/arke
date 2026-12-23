@@ -21,7 +21,7 @@ const CheckPage: FC<{ content: Content }> = ({ content }) => {
   const [signature, setSignature] = useState("");
   const [refused, setRefused] = useState<string>();
   const [chosen, setChosen] = useState("");
-  const task = useTask<string>();
+  const task = useTask<{ note: string; publicKey: string }>();
 
   const signers = savedKeys.use().filter((key) => key.kind === "signer");
   // With a single key there is nothing to choose.
@@ -40,11 +40,14 @@ const CheckPage: FC<{ content: Content }> = ({ content }) => {
 
   const check = () => {
     if (!subject || !signer || !ready || task.status === "busy") return;
-    task.start(() =>
-      typeof subject === "string"
-        ? run("check", new Blob([subject]), signature, signer.publicKey)
-        : checkFile(subject, signature, signer.publicKey)
-    );
+    const { publicKey } = signer;
+    task.start(async () => {
+      const note =
+        typeof subject === "string"
+          ? await run("check", new Blob([subject]), signature, publicKey)
+          : await checkFile(subject, signature, publicKey);
+      return { note, publicKey };
+    });
   };
 
   return (
@@ -99,7 +102,10 @@ const CheckPage: FC<{ content: Content }> = ({ content }) => {
             placeholder="Paste the signature, or open the file ending in .minisig"
             onChange={(event) => changing(setSignature)(event.target.value)}
           />
-          {task.status === "done" && signer && <Good signer={signer} note={task.result} />}
+          {/* Removing a key in Settings can change the signer after the check. */}
+          {task.status === "done" && signer?.publicKey === task.result.publicKey && (
+            <Good signer={signer} note={task.result.note} />
+          )}
           {task.status === "failed" && (
             <Failure
               title={
