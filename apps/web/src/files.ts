@@ -1,11 +1,10 @@
-/** The page holds a file and its result in memory. The command line tool has no limit. */
+/** The page holds a file and its result in memory. The apps and the command line tool have no limit. */
 export const FILE_LIMIT = 512 * 1024 * 1024;
 
 const TAR_MARK_POSITION = 257;
 
-export function saveFile(content: Blob | string, name: string): void {
-  const blob = typeof content === "string" ? new Blob([content]) : content;
-  const url = URL.createObjectURL(blob);
+export function saveFile(content: Blob, name: string): void {
+  const url = URL.createObjectURL(content);
   const link = document.createElement("a");
   link.href = url;
   link.download = name;

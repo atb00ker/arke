@@ -1,0 +1,32 @@
+[package]
+name = "arke-dap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Arke for Linux: the web app in a window, with files and whole folders"
+workspace = "../../packages/native"
+
+[features]
+# `tauri build` turns it on: the page comes with the program instead of from `make web-dev`.
+custom-protocol = ["tauri/custom-protocol"]
+
+# Not `arke`, which is the command line tool.
+[[bin]]
+name = "arke-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+arke-native.workspace = true
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-single-instance.workspace = true
+
+[lints]
+workspace = true

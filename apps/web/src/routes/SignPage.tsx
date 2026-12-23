@@ -1,7 +1,9 @@
 import { Button } from "@web/components/Button";
-import { FileField } from "@web/components/FileField";
 import { Failure } from "@web/components/Message";
-import { Result, TextResult } from "@web/components/Result";
+import { FileResult, Result, TextResult } from "@web/components/Result";
+import { SubjectField } from "@web/components/SubjectField";
+import type { Done } from "@web/device";
+import { isReady, type Subject, signFile } from "@web/device/subject";
 import { run } from "@web/engine";
 import { useTask } from "@web/engine/useTask";
 import { type ChosenKeyFile, KeyFileField } from "@web/keys/KeyFileField";
@@ -16,12 +18,12 @@ const SignPage: FC<{ content: Content }> = ({ content }) => {
   const noteId = useId();
   const openSettings = useOpenSettings();
   const [text, setText] = useDraft("sign");
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<Subject>();
   const [key, setKey] = useState<ChosenKeyFile>();
   const [note, setNote] = useState(() => `Signed on ${formatDate(new Date())}`);
-  const task = useTask<string>();
+  const task = useTask<string | Done>();
 
-  const subject = content === "text" ? text && new Blob([text]) : file;
+  const ready = key !== undefined && (content === "text" ? text !== "" : isReady(file));
 
   const changing =
     <Value,>(set: (value: Value) => void) =>
@@ -31,8 +33,13 @@ const SignPage: FC<{ content: Content }> = ({ content }) => {
     };
 
   const sign = () => {
-    if (!subject || !key || task.status === "busy") return;
-    task.start(() => run("sign", subject, { text: key.text, password: key.password }, note));
+    if (!key || !ready || task.status === "busy") return;
+    const secret = { text: key.text, password: key.password };
+    task.start(async () => {
+      if (content === "text") return run("sign", new Blob([text]), secret, note);
+      if (!file) throw new Error("no file");
+      return signFile(file, secret, note);
+    });
   };
 
   return (
@@ -57,7 +64,12 @@ const SignPage: FC<{ content: Content }> = ({ content }) => {
           ) : (
             <>
               <h2 className="panel-title">File To Sign</h2>
-              <FileField label="File To Sign" file={file} onChange={changing(setFile)} />
+              <SubjectField
+                label="File To Sign"
+                subject={file}
+                onChange={changing(setFile)}
+                placeLabel="Save The Signature In"
+              />
               <p className="hint">
                 The file itself is not changed. You get a small signature file to send with it.
               </p>
@@ -65,10 +77,14 @@ const SignPage: FC<{ content: Content }> = ({ content }) => {
           )}
           {task.status === "done" && (
             <Result title="Signed">
-              <TextResult
-                text={task.result}
-                fileName={`${file && content === "file" ? file.name : "message.txt"}.minisig`}
-              />
+              {typeof task.result === "string" ? (
+                <TextResult
+                  text={task.result}
+                  fileName={`${file && content === "file" ? file.name : "message.txt"}.minisig`}
+                />
+              ) : (
+                <FileResult outcome={task.result} />
+              )}
               <p className="hint">
                 {content === "text"
                   ? "Send the text and this signature. The text has to arrive exactly as it is here, also its spaces and line breaks."
@@ -107,7 +123,7 @@ const SignPage: FC<{ content: Content }> = ({ content }) => {
             variant="main"
             large
             icon="sign"
-            disabled={!subject || !key || task.status === "busy"}
+            disabled={!ready || task.status === "busy"}
           >
             {task.status === "busy" ? "Signing…" : content === "text" ? "Sign Text" : "Sign File"}
           </Button>

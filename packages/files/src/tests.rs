@@ -5,6 +5,8 @@ use std::time::{Duration, UNIX_EPOCH};
 use arke::{KeyFile, Password, Protection, Secret, protected_writer};
 use tar::{Builder, EntryType, Header};
 
+use tempfile::TempDir;
+
 use super::*;
 
 struct Case {
@@ -88,6 +90,8 @@ fn a_folder_comes_back_as_it_was() {
     let report = protect_path(&source, &protected, &case.protection).expect("protects");
     assert_eq!(report.files, 4);
     assert_eq!(report.skipped, Vec::<PathBuf>::new());
+    let size = measure(&LocalFolder::new(&source)).expect("measures");
+    assert_eq!((size.files, size.bytes), (4, 200_009));
     let bytes = fs::read(&protected).expect("reads");
     assert!(!bytes.windows(5).any(|part| part == b"beach"));
 

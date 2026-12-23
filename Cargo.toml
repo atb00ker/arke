@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["apps/api", "apps/cli", "packages/*"]
+# The desktop and Android apps have a workspace of their own (packages/native/Cargo.toml).
+exclude = ["apps/apk", "apps/dap", "packages/native"]
 
 [workspace.package]
 version = "0.1.0"

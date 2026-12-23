@@ -1,0 +1,30 @@
+[package]
+name = "arke-apk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Arke for Android: the web app, with files and whole folders"
+workspace = "../../packages/native"
+
+[features]
+# Lets the test on the emulator look into the page of a release build.
+testing = ["tauri/devtools"]
+
+# Android loads the app as a library.
+[lib]
+name = "arke_apk"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+arke-native.workspace = true
+tauri.workspace = true
+tauri-plugin-opener.workspace = true
+
+[lints]
+workspace = true

@@ -7,23 +7,29 @@
 //! A protected folder is a tar archive in the age format, so `age -d folder.age | tar x` opens it
 //! without Arke. Names, sizes and the folder's structure are protected along with the content. The
 //! size of the whole is not.
+//!
+//! [`protect_path`] and [`open_path`] are for programs that work with paths. Android gives an app
+//! documents instead, and [`Source`] and [`Target`] are what its app implements for them.
 
 mod error;
 mod folder;
+mod local;
+mod places;
 
 #[cfg(test)]
 mod tests;
 
 use std::fs::{self, File};
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
 use arke::{Protection, Secret, open_reader, protected_writer};
-use tempfile::{Builder, NamedTempFile, TempDir};
+
+use crate::local::LocalTarget;
 
 pub use crate::error::{Error, Result};
-
-const TEMPORARY_PREFIX: &str = ".arke-";
+pub use crate::local::LocalFolder;
+pub use crate::places::{Details, Item, Kind, Size, Source, Target, measure};
 
 /// What was protected.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -42,34 +48,69 @@ pub enum Opened {
 
 /// Protects a file or a folder with everything in it, into the new file `destination`.
 pub fn protect_path(source: &Path, destination: &Path, protection: &Protection) -> Result<Report> {
-    let metadata = fs::metadata(source).map_err(Error::at(source))?;
+    let is_folder = fs::metadata(source).map_err(Error::at(source))?.is_dir();
     let parent = new_parent(destination)?;
-    if metadata.is_dir() && is_inside(parent, source)? {
+    if is_folder && is_inside(parent, source)? {
         return Err(Error::InsideSource(destination.to_owned()));
     }
 
-    let mut output = temporary_file(parent)?;
-    let mut writer = protected_writer(output.as_file_mut(), protection)?;
-    let report = if metadata.is_dir() {
-        folder::pack(source, &mut writer)?
+    let mut output = local::temporary_file(parent)?;
+    let report = if is_folder {
+        let mut report = protect_folder(&LocalFolder::new(source), &mut output, protection)?;
+        for path in &mut report.skipped {
+            *path = source.join(&*path);
+        }
+        report
     } else {
+        let mut writer = protected_writer(&mut output, protection)?;
         let mut file = File::open(source).map_err(Error::at(source))?;
         io::copy(&mut file, &mut writer).map_err(Error::at(source))?;
+        writer.finish()?;
         Report {
             files: 1,
             skipped: Vec::new(),
         }
     };
-    writer.finish()?;
-    persist(output, destination)?;
+    local::persist(output, destination)?;
     Ok(report)
+}
+
+/// Protects a folder with everything in it. On an error, throw away what was written.
+pub fn protect_folder(
+    source: &dyn Source,
+    output: impl Write,
+    protection: &Protection,
+) -> Result<Report> {
+    let mut writer = protected_writer(output, protection)?;
+    let report = folder::pack(source, &mut writer)?;
+    writer.finish()?;
+    Ok(report)
+}
+
+/// Writes the new file `destination`, which only the current user can read.
+pub fn write_path(destination: &Path, content: &[u8]) -> Result<()> {
+    let mut output = local::temporary_file(new_parent(destination)?)?;
+    output.write_all(content).map_err(Error::at(destination))?;
+    local::persist(output, destination)
 }
 
 /// Opens a protected file or folder into the new file or folder `destination`, which only the
 /// current user can read.
 pub fn open_path(source: &Path, destination: &Path, secret: &Secret) -> Result<Opened> {
-    let parent = new_parent(destination)?;
-    let mut reader = open_reader(File::open(source).map_err(Error::at(source))?, secret)?;
+    let mut target = LocalTarget::new(new_parent(destination)?);
+    let opened = open_into(
+        File::open(source).map_err(Error::at(source))?,
+        &mut target,
+        secret,
+    )?;
+    require_new(destination)?;
+    target.persist(destination)?;
+    Ok(opened)
+}
+
+/// Opens a protected file or folder. On an error, throw away what `target` got.
+pub fn open_into(input: impl Read, target: &mut dyn Target, secret: &Secret) -> Result<Opened> {
+    let mut reader = open_reader(input, secret)?;
     let marker = folder::marker();
     let mut start = Vec::new();
     reader
@@ -78,20 +119,13 @@ pub fn open_path(source: &Path, destination: &Path, secret: &Secret) -> Result<O
         .read_to_end(&mut start)?;
 
     if start == marker {
-        let temporary = temporary_folder(parent)?;
-        folder::unpack(reader, temporary.path())?;
-        require_new(destination)?;
-        let path = temporary.keep();
-        fs::rename(&path, destination).map_err(|error| {
-            // The content must not stay behind under a hidden name.
-            let _ = fs::remove_dir_all(&path);
-            Error::at(destination)(error)
-        })?;
+        target.start_folder()?;
+        folder::unpack(reader, target)?;
         Ok(Opened::Folder)
     } else {
-        let mut output = temporary_file(parent)?;
-        io::copy(&mut start.as_slice().chain(reader), output.as_file_mut())?;
-        persist(output, destination)?;
+        let mut output = target.start_file()?;
+        io::copy(&mut start.as_slice().chain(reader), &mut output)?;
+        output.sync_all()?;
         Ok(Opened::File)
     }
 }
@@ -117,35 +151,4 @@ fn is_inside(path: &Path, folder: &Path) -> Result<bool> {
     let path = path.canonicalize().map_err(Error::at(path))?;
     let folder = folder.canonicalize().map_err(Error::at(folder))?;
     Ok(path.starts_with(folder))
-}
-
-fn temporary_file(parent: &Path) -> Result<NamedTempFile> {
-    Builder::new()
-        .prefix(TEMPORARY_PREFIX)
-        .tempfile_in(parent)
-        .map_err(Error::at(parent))
-}
-
-/// A folder that nobody else on this computer can look into.
-fn temporary_folder(parent: &Path) -> Result<TempDir> {
-    let mut builder = Builder::new();
-    builder.prefix(TEMPORARY_PREFIX);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        builder.permissions(fs::Permissions::from_mode(0o700));
-    }
-    builder.tempdir_in(parent).map_err(Error::at(parent))
-}
-
-/// Gives a finished file its name. It is on the disk by then, because people delete the original
-/// next.
-fn persist(file: NamedTempFile, destination: &Path) -> Result<()> {
-    file.as_file().sync_all().map_err(Error::at(destination))?;
-    file.persist_noclobber(destination)
-        .map_err(|error| match error.error.kind() {
-            io::ErrorKind::AlreadyExists => Error::AlreadyExists(destination.to_owned()),
-            _ => Error::at(destination)(error.error),
-        })?;
-    Ok(())
 }

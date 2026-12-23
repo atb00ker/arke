@@ -1,0 +1,7 @@
+{
+  "identifier": "main",
+  "description": "The page may only use the files and folders that the person chooses.",
+  "windows": ["main"],
+  "platforms": ["linux"],
+  "permissions": ["device:default"]
+}

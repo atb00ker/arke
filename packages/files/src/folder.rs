@@ -1,14 +1,15 @@
 //! Folders as tar archives. Only plain files and folders go in and come out.
 
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tar::{Archive, Builder, Entry, EntryType, Header, HeaderMode};
 
 use crate::Report;
 use crate::error::{Error, Result};
+use crate::places::{Details, Kind, Source, Target};
 
 const BLOCK: usize = 512;
 
@@ -27,26 +28,24 @@ pub(crate) fn marker() -> Vec<u8> {
     marker
 }
 
-pub(crate) fn pack(source: &Path, mut writer: impl Write) -> Result<Report> {
+pub(crate) fn pack(source: &dyn Source, mut writer: impl Write) -> Result<Report> {
     writer.write_all(&marker()).map_err(arke::Error::Io)?;
     let mut builder = Builder::new(writer);
     let mut report = Report::default();
     let mut folders = vec![PathBuf::new()];
     while let Some(folder) = folders.pop() {
-        let path = source.join(&folder);
-        for entry in fs::read_dir(&path).map_err(Error::at(&path))? {
-            let entry = entry.map_err(Error::at(&path))?;
-            let name = folder.join(entry.file_name());
-            let path = entry.path();
-            let kind = entry.file_type().map_err(Error::at(&path))?;
-            if kind.is_dir() {
-                append_folder(&mut builder, &path, &name)?;
-                folders.push(name);
-            } else if kind.is_file() {
-                append_file(&mut builder, &path, &name)?;
-                report.files += 1;
-            } else {
-                report.skipped.push(path);
+        for item in source.list(&folder)? {
+            let name = folder.join(item.name);
+            match item.kind {
+                Kind::Folder { modified } => {
+                    append_folder(&mut builder, &name, modified)?;
+                    folders.push(name);
+                }
+                Kind::File { .. } => {
+                    append_file(&mut builder, source.open(&name)?, &name)?;
+                    report.files += 1;
+                }
+                Kind::Other => report.skipped.push(name),
             }
         }
     }
@@ -54,42 +53,50 @@ pub(crate) fn pack(source: &Path, mut writer: impl Write) -> Result<Report> {
     Ok(report)
 }
 
-fn append_folder(builder: &mut Builder<impl Write>, path: &Path, name: &Path) -> Result<()> {
-    let metadata = fs::metadata(path).map_err(Error::at(path))?;
+fn append_folder(
+    builder: &mut Builder<impl Write>,
+    name: &Path,
+    modified: Option<SystemTime>,
+) -> Result<()> {
+    let mut header = Header::new_gnu();
+    header.set_entry_type(EntryType::Directory);
+    header.set_mode(0o755);
+    header.set_size(0);
+    set_modified(&mut header, modified);
     builder
-        .append_data(&mut header(&metadata), name, io::empty())
-        .map_err(Error::at(path))
+        .append_data(&mut header, name, io::empty())
+        .map_err(Error::at(name))
 }
 
-fn append_file(builder: &mut Builder<impl Write>, path: &Path, name: &Path) -> Result<()> {
-    let file = File::open(path).map_err(Error::at(path))?;
-    let metadata = file.metadata().map_err(Error::at(path))?;
+/// Keeps the time of the last change and whether the file is a program. The owner's name and ids
+/// stay out.
+fn append_file(builder: &mut Builder<impl Write>, file: File, name: &Path) -> Result<()> {
+    let metadata = file.metadata().map_err(Error::at(name))?;
+    // Some apps hand out files as a stream without a length, which would be protected as empty.
+    if !metadata.is_file() {
+        return Err(Error::NotOnDevice(name.to_owned()));
+    }
+    let mut header = Header::new_gnu();
+    header.set_metadata_in_mode(&metadata, HeaderMode::Deterministic);
+    set_modified(&mut header, metadata.modified().ok());
     let mut content = Counted {
         count: 0,
         reader: file.take(metadata.len()),
     };
     builder
-        .append_data(&mut header(&metadata), name, &mut content)
-        .map_err(Error::at(path))?;
+        .append_data(&mut header, name, &mut content)
+        .map_err(Error::at(name))?;
     // The archive already says how long the file is, so a file that shrank would break it.
     if content.count == metadata.len() {
         Ok(())
     } else {
-        Err(Error::ChangedMeanwhile(path.to_owned()))
+        Err(Error::ChangedMeanwhile(name.to_owned()))
     }
 }
 
-/// Keeps the time of the last change and whether a file is a program. The owner's name and ids
-/// stay out.
-fn header(metadata: &fs::Metadata) -> Header {
-    let mut header = Header::new_gnu();
-    header.set_metadata_in_mode(metadata, HeaderMode::Deterministic);
-    let modified = metadata
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(UNIX_EPOCH).ok());
+fn set_modified(header: &mut Header, modified: Option<SystemTime>) {
+    let modified = modified.and_then(|time| time.duration_since(UNIX_EPOCH).ok());
     header.set_mtime(modified.map_or(0, |time| time.as_secs()));
-    header
 }
 
 struct Counted<R> {
@@ -107,7 +114,7 @@ impl<R: Read> Read for Counted<R> {
 
 /// Unpacks into an empty folder. The archive may come from a stranger, because anyone can protect
 /// a folder with a lock: an entry can only become a new file or folder inside `target`.
-pub(crate) fn unpack(reader: impl Read, target: &Path) -> Result<()> {
+pub(crate) fn unpack(reader: impl Read, target: &mut dyn Target) -> Result<()> {
     let mut archive = Archive::new(reader);
     for entry in archive.entries()? {
         let mut entry = entry?;
@@ -118,10 +125,9 @@ pub(crate) fn unpack(reader: impl Read, target: &Path) -> Result<()> {
         if !is_inside {
             return Err(Error::UnsafeEntry(name));
         }
-        let path = target.join(&name);
         match entry.header().entry_type() {
-            EntryType::Directory => fs::create_dir_all(&path).map_err(Error::at(&name))?,
-            EntryType::Regular => unpack_file(&mut entry, &path, &name)?,
+            EntryType::Directory => target.add_folder(&name)?,
+            EntryType::Regular => unpack_file(&mut entry, target, &name)?,
             _ => return Err(Error::UnsafeEntry(name)),
         }
     }
@@ -130,19 +136,12 @@ pub(crate) fn unpack(reader: impl Read, target: &Path) -> Result<()> {
     Ok(())
 }
 
-fn unpack_file(entry: &mut Entry<impl Read>, path: &Path, name: &Path) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(Error::at(name))?;
-    }
-    let mut file = File::create_new(path).map_err(Error::at(name))?;
+fn unpack_file(entry: &mut Entry<impl Read>, target: &mut dyn Target, name: &Path) -> Result<()> {
+    let mut file = target.add_file(name)?;
     io::copy(entry, &mut file)?;
-    let modified = UNIX_EPOCH + Duration::from_secs(entry.header().mtime()?);
-    file.set_modified(modified).map_err(Error::at(name))?;
-    #[cfg(unix)]
-    if entry.header().mode()? & 0o100 != 0 {
-        use std::os::unix::fs::PermissionsExt;
-        file.set_permissions(fs::Permissions::from_mode(0o700))
-            .map_err(Error::at(name))?;
-    }
-    file.sync_all().map_err(Error::at(name))
+    let details = Details {
+        modified: UNIX_EPOCH + Duration::from_secs(entry.header().mtime()?),
+        is_program: entry.header().mode()? & 0o100 != 0,
+    };
+    target.finish_file(file, name, details)
 }

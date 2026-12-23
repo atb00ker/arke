@@ -1,4 +1,6 @@
 packages:
+  - apps/apk
+  - apps/dap
   - apps/web
 
 # New versions wait seven days before pnpm resolves them, like Dependabot's cooldown, so a

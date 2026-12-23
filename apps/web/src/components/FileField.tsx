@@ -20,7 +20,7 @@ export const FileField: FC<FileFieldProps> = ({ label, file, onChange, hint }) =
     if (!chosen) return;
     if (chosen.size > FILE_LIMIT) {
       setRefused(
-        `${chosen.name} is larger than ${formatSize(FILE_LIMIT)}, too large for a web page. Use the Arke command line tool for it.`
+        `${chosen.name} is larger than ${formatSize(FILE_LIMIT)}, too large for a web page. Use the Arke app for it.`
       );
       return;
     }
