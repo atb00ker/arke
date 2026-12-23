@@ -60,7 +60,7 @@ impl Phone {
     fn create(&self, folder: &str, name: &str, is_folder: bool) -> io::Result<String> {
         let made: Named = self.ask(
             "create",
-            json!({ "folder": folder, "name": name, "isFolder": is_folder }),
+            json!({ "folder": folder, "name": name, "asFolder": is_folder }),
         )?;
         Ok(made.address)
     }

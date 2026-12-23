@@ -16,7 +16,7 @@ export const Failure: FC<PropsWithChildren<FailureProps>> = ({ title, error, chi
     <span className="text-danger">
       <Icon name="warning" size={22} />
     </span>
-    <div>
+    <div className="min-w-0 wrap-anywhere">
       {title && <p className="font-extrabold">{title}</p>}
       <p>{error.message}</p>
       {children}

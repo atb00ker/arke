@@ -35,7 +35,8 @@ class OpenArgs {
 class CreateArgs {
   lateinit var folder: String
   lateinit var name: String
-  var isFolder = false
+  /** Not `isFolder`, which the reader of the input takes for a second `folder`. */
+  var asFolder = false
 }
 
 @InvokeArg
@@ -143,7 +144,7 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
   fun create(invoke: Invoke) = later(invoke) {
     val args = invoke.parseArgs(CreateArgs::class.java)
     // Android leaves the name of a file as it is only when the type says nothing about it.
-    val type = if (args.isFolder) Document.MIME_TYPE_DIR else "application/octet-stream"
+    val type = if (args.asFolder) Document.MIME_TYPE_DIR else "application/octet-stream"
     val made = DocumentsContract.createDocument(documents, Uri.parse(args.folder), type, args.name)
     describe(made ?: throw FileNotFoundException(), args.name)
   }
