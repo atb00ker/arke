@@ -6,7 +6,8 @@ const DOCUMENTS = "/sdcard/Documents";
 const read = (path: string) => shell(`cat '${DOCUMENTS}/${path}'`);
 const names = () => shell("ls", "-A", DOCUMENTS).split("\n").filter(Boolean).sort();
 
-const start = (page: Page, name: string) => page.getByRole("link", { name }).click();
+const start = (page: Page, name: string) =>
+  page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
 test("locks a folder of the phone and unlocks it", async () => {
