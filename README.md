@@ -1,4 +1,15 @@
+<!-- markdownlint-disable MD033 MD041 -->
+
+<div align="center">
+
+<img src="docs/brand/logo/svg/arke-icon.svg" width="88" height="88" alt="" />
+
 # Arke
+
+[![Code quality](https://github.com/atb00ker/arke/actions/workflows/code-quality.yml/badge.svg)](https://github.com/atb00ker/arke/actions/workflows/code-quality.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-157a4e)](LICENSE)
+
+</div>
 
 Safe cryptography for people who do not want to learn cryptography. Protect a message, a file or a folder with a password or a key file, and sign things so that others know they are from you. Everything happens on your device, without an account.
 
