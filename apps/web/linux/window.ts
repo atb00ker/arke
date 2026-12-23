@@ -56,13 +56,15 @@ export async function open() {
   return {
     run,
     read,
-    press: async (name: string) =>
-      ask("POST", `${await find("button, a, label:has([type=file])", name)}/click`, {}),
+    press: async (name: string) => ask("POST", `${await find("button, a", name)}/click`, {}),
     async fill(name: string, text: string) {
       const field = await find("input, textarea", name);
       await ask("POST", `${field}/clear`, {});
       await ask("POST", `${field}/value`, { text });
     },
+    /** The driver answers the dialog that WebKit opens for a file, so it never shows. */
+    attach: async (name: string, path: string) =>
+      ask("POST", `${await find("[type=file]", name)}/value`, { text: path }),
     see: (text: string | RegExp) => expect.poll(read, { timeout: 20_000 }).toMatch(text),
     async shot(name: string) {
       mkdirSync(SHOTS, { recursive: true });
@@ -77,7 +79,9 @@ export async function open() {
 export function answerDialog(title: string, path: string) {
   const type = (...command: string[]) => execFileSync("xdotool", command, { timeout: 15_000 });
   type("search", "--sync", "--onlyvisible", "--name", `^${title}`, "windowfocus", "--sync");
-  // A path that starts with a slash opens the field for it.
+  // A slash opens the field for a path, which loses letters until it is there.
+  type("sleep", "0.3", "key", "slash", "sleep", "0.5", "key", "ctrl+a");
   type("type", "--delay", "20", path);
-  type("sleep", "0.5", "key", "Return");
+  // It completes the path with what is inside. Delete takes that away again.
+  type("sleep", "0.5", "key", "Delete", "Return");
 }

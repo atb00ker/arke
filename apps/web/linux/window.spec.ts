@@ -1,11 +1,12 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
 import { answerDialog, open, startDriver } from "@linux/window";
+import { expect, test } from "@playwright/test";
 
 const PASSWORD = "ocean-lamp-seven-gravel-tulip";
 
-test("locks a whole folder, unlocks it and signs the locked file", async (_, testInfo) => {
+test("locks a whole folder, unlocks it and signs the locked file", async () => {
+  const testInfo = test.info();
   const work = testInfo.outputPath("work");
   const trip = join(work, "Trip Photos");
   mkdirSync(join(trip, "Day 1"), { recursive: true });
@@ -48,11 +49,7 @@ test("locks a whole folder, unlocks it and signs the locked file", async (_, tes
       expect(readFileSync(join(copy, "plan.txt"), "utf8")).toBe("Meet at noon");
       expect(statSync(join(copy, "Day 1", "beach.jpg")).size).toBe(3_000_000);
     }
-    expect(readdirSync(work).sort()).toEqual([
-      "Trip Photos",
-      "Trip Photos (2)",
-      "Trip Photos.age",
-    ]);
+    expect(readdirSync(work).sort()).toEqual(["Trip Photos", "Trip Photos (2)", "Trip Photos.age"]);
 
     // A signing key is saved in a folder, read back, and signs the file.
     await app.press("Signature");
@@ -70,7 +67,18 @@ test("locks a whole folder, unlocks it and signs the locked file", async (_, tes
     await app.press("Choose File");
     answerDialog("Choose A File", join(work, "Trip Photos.age"));
     await app.see("Save The Signature In");
+    await app.attach("Choose Key File", join(places, "Meera.sign"));
+    await app.fill("Password Of The File", PASSWORD);
+    await app.press("Sign File");
+    await app.see(/Trip Photos.age.minisig\s+Saved in .*work/);
     await app.shot("sign-file");
+
+    await app.press("Check");
+    await app.press("Choose File");
+    answerDialog("Choose A File", join(work, "Trip Photos.age"));
+    await app.attach("Open A File", join(work, "Trip Photos.age.minisig"));
+    await app.press("Check Signature");
+    await app.see("Signature Is Good");
   } finally {
     await app.close();
     stopDriver();

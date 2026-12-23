@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub type Result<T> = std::result::Result<T, Failure>;
+pub type Result<T, E = Failure> = std::result::Result<T, E>;
 
 /// What the page shows, with the stable code of the library.
 #[derive(Clone, Debug, Serialize)]

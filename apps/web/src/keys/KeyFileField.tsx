@@ -27,7 +27,7 @@ export const KeyFileField: FC<KeyFileFieldProps> = ({ label, value, onChange }) 
       <p className="field-label">{label}</p>
       {value && <p className="truncate font-extrabold">{value.name}</p>}
       <TextFileButton
-        label={value ? "Change File" : "Choose File"}
+        label={value ? "Change Key File" : "Choose Key File"}
         onText={(chosen, name) => {
           setRefused(undefined);
           onChange({ text: chosen, name, password: undefined });

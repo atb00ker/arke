@@ -205,9 +205,7 @@ async fn make(
 }
 
 /// Files and passwords take time, and the window has to go on.
-async fn away<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T> + Send + 'static,
-) -> Result<T> {
+async fn away<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     spawn_blocking(work).await?
 }
 

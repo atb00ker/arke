@@ -103,7 +103,10 @@ impl Document {
     pub fn show(&self) -> Result<()> {
         tauri_plugin_opener::reveal_item_in_dir(&self.path).map_err(|_| Failure {
             code: "DEVICE",
-            message: format!("No file manager opened. It is here: {}", self.path.display()),
+            message: format!(
+                "No file manager opened. It is here: {}",
+                self.path.display()
+            ),
         })
     }
 }
