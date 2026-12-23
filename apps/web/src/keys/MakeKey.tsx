@@ -1,10 +1,11 @@
 import { Button } from "@web/components/Button";
 import { Failure, Warning } from "@web/components/Message";
 import { NewPasswordField } from "@web/components/PasswordField";
+import { SaveTextButton } from "@web/components/SaveTextButton";
 import { run } from "@web/engine";
 import { useTask } from "@web/engine/useTask";
 import type { KeyKind, NewKey } from "@web/engine/worker";
-import { saveFile, toFileName } from "@web/files";
+import { toFileName } from "@web/files";
 import { saveKey } from "@web/keys/store";
 import { type FC, type FormEvent, useId, useState } from "react";
 
@@ -45,8 +46,7 @@ export const MakeKey: FC<MakeKeyProps> = ({ kind, onDone }) => {
 
   if (task.status === "done") {
     const key = task.result;
-    const save = () => {
-      saveFile(key.secret, `${toFileName(name)}.${words.extension}`);
+    const remember = () => {
       saveKey({
         publicKey: key.publicKey,
         kind,
@@ -67,9 +67,13 @@ export const MakeKey: FC<MakeKeyProps> = ({ kind, onDone }) => {
         </p>
         <Warning>{words.loss}</Warning>
         <div className="flex flex-wrap gap-2">
-          <Button variant={saved ? "plain" : "main"} onClick={save}>
-            {saved ? "Save Another Copy" : `Save ${words.file}`}
-          </Button>
+          <SaveTextButton
+            text={key.secret}
+            name={`${toFileName(name)}.${words.extension}`}
+            label={saved ? "Save Another Copy" : `Save ${words.file}`}
+            variant={saved ? "plain" : "main"}
+            onSaved={remember}
+          />
           {saved && (
             <Button variant="main" onClick={onDone}>
               Done

@@ -8,13 +8,16 @@
     "dev": "rsbuild dev",
     "build": "rsbuild build",
     "type-check": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test:linux": "playwright test --config playwright.linux.config.ts",
+    "test:android": "playwright test --config playwright.android.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
     "@fontsource-variable/sora": "^5.2.8",
     "@fontsource/ibm-plex-mono": "^5.2.7",
     "@tailwindcss/postcss": "^4.3.5",
+    "@tauri-apps/api": "^2.13.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",

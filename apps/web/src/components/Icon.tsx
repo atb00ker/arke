@@ -13,6 +13,8 @@ const PATHS = {
   shield: ["M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z", "m9 12 2 2 4-4"],
   text: ["M5 6h14M5 11h14M5 16h9"],
   file: ["M6 2h9l5 5v15H6z", "M14 2v6h6"],
+  folder: ["M3 6h6l2 2h10v11H3z"],
+  back: ["m15 5-7 7 7 7"],
   check: ["m5 12 5 5 9-10"],
   warning: ["M12 3 2 21h20L12 3Z", "M12 10v5M12 18h.01"],
   more: ["M12 5h.01M12 12h.01M12 19h.01"],

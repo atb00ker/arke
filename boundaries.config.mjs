@@ -3,6 +3,13 @@
 // out of it. Dependencies of tests are not checked.
 
 const NETWORK = ["axum", "hyper", "hyper-util", "reqwest", "tokio", "tower-http"];
+const NATIVE_NETWORK = [
+  ...NETWORK,
+  "tauri-plugin-http",
+  "tauri-plugin-updater",
+  "tauri-plugin-upload",
+  "tauri-plugin-websocket",
+];
 const CRYPTOGRAPHY = ["age", "minisign", "sha2", "zxcvbn"];
 
 /** @type {{ forbidden: { name: string, severity: "error" | "warn", comment: string, from: string, to: string[] }[] }} */
@@ -36,6 +43,28 @@ export default {
       comment: "apps/cli works on this device only, and never through the service",
       from: "arke-cli",
       to: [...NETWORK, ...CRYPTOGRAPHY, "arke-api"],
+    },
+    {
+      name: "apps-are-local",
+      severity: "error",
+      comment:
+        "The desktop and Android apps work on this device only, and never through the service",
+      from: "arke-native",
+      to: [...NATIVE_NETWORK, ...CRYPTOGRAPHY, "arke-api", "arke-cli"],
+    },
+    {
+      name: "desktop-app-is-a-window",
+      severity: "error",
+      comment: "apps/dap only starts the window. Everything else is in packages/native",
+      from: "arke-dap",
+      to: [...NATIVE_NETWORK, ...CRYPTOGRAPHY, "arke", "arke-api", "arke-files"],
+    },
+    {
+      name: "android-app-is-a-window",
+      severity: "error",
+      comment: "apps/apk only starts the window. Everything else is in packages/native",
+      from: "arke-apk",
+      to: [...NATIVE_NETWORK, ...CRYPTOGRAPHY, "arke", "arke-api", "arke-files"],
     },
     {
       name: "api-keeps-nothing",

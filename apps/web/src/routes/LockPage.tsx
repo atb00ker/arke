@@ -1,9 +1,11 @@
 import { Button } from "@web/components/Button";
 import { Choice } from "@web/components/Choice";
-import { FileField } from "@web/components/FileField";
 import { Failure, Warning } from "@web/components/Message";
 import { NewPasswordField } from "@web/components/PasswordField";
 import { FileResult, Result, TextResult } from "@web/components/Result";
+import { SubjectField } from "@web/components/SubjectField";
+import { isApp } from "@web/device";
+import { isFolder, isReady, lockFile, type Outcome, type Subject } from "@web/device/subject";
 import { run } from "@web/engine";
 import { useTask } from "@web/engine/useTask";
 import type { Effort, Protection } from "@web/engine/worker";
@@ -15,11 +17,16 @@ import { EFFORT_HINTS, useOpenSettings } from "@web/settings/SettingsDialog";
 import { type FC, type ReactNode, useId, useState } from "react";
 
 type Method = "password" | "locks";
-type Locked = { content: string | { blob: Blob; name: string }; method: Method };
+type Locked = { content: string | Outcome; method: Method };
+
+function labelOf(content: Content, file: Subject | undefined): string {
+  if (content === "text") return "Lock Text";
+  return file && isFolder(file) ? "Lock Folder" : "Lock File";
+}
 
 const LockPage: FC<{ content: Content }> = ({ content }) => {
   const [text, setText] = useDraft("lock");
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<Subject>();
   const [method, setMethod] = useState<Method>("password");
   const [password, setPassword] = useState("");
   const [effort, setEffort] = useState<Effort>(preferences.get().effort);
@@ -30,7 +37,7 @@ const LockPage: FC<{ content: Content }> = ({ content }) => {
   const chosenLocks = chosen.filter((lock) => locks.some((saved) => saved.publicKey === lock));
 
   const ready =
-    (content === "text" ? text !== "" : file !== undefined) &&
+    (content === "text" ? text !== "" : isReady(file)) &&
     (method === "password" ? password !== "" : chosenLocks.length > 0);
 
   /** Every change makes an earlier result one of something else. */
@@ -50,8 +57,7 @@ const LockPage: FC<{ content: Content }> = ({ content }) => {
         return { content: await run("protectText", text, protection), method };
       }
       if (!file) throw new Error("no file");
-      const blob = await run("protectFile", file, protection);
-      return { content: { blob, name: `${file.name}.age` }, method };
+      return { content: await lockFile(file, protection), method };
     });
   };
 
@@ -65,13 +71,7 @@ const LockPage: FC<{ content: Content }> = ({ content }) => {
           {content === "text" ? (
             <TextToLock value={text} onChange={changing(setText)} />
           ) : (
-            <>
-              <h2 className="panel-title">Your File</h2>
-              <FileField label="File To Lock" file={file} onChange={changing(setFile)} />
-              <p className="hint">
-                The file itself is not changed. For a whole folder, use the Arke command line tool.
-              </p>
-            </>
+            <FileToLock subject={file} onChange={changing(setFile)} />
           )}
           {task.status === "done" && <LockedResult locked={task.result} />}
         </>
@@ -114,13 +114,35 @@ const LockPage: FC<{ content: Content }> = ({ content }) => {
             icon="lock"
             disabled={!ready || task.status === "busy"}
           >
-            {task.status === "busy" ? "Locking…" : content === "text" ? "Lock Text" : "Lock File"}
+            {task.status === "busy" ? "Locking…" : labelOf(content, file)}
           </Button>
         </>
       }
     />
   );
 };
+
+type FileToLockProps = {
+  subject: Subject | undefined;
+  onChange: (subject: Subject | undefined) => void;
+};
+
+const FileToLock: FC<FileToLockProps> = (field) => (
+  <>
+    <h2 className="panel-title">{isApp ? "Your File Or Folder" : "Your File"}</h2>
+    <SubjectField
+      {...field}
+      label={isApp ? "File Or Folder To Lock" : "File To Lock"}
+      withFolders
+      placeLabel="Save The Locked File In"
+    />
+    <p className="hint">
+      {isApp
+        ? "The original is not changed. A folder becomes one locked file."
+        : "The file itself is not changed. For a whole folder, use the Arke app."}
+    </p>
+  </>
+);
 
 const TextToLock: FC<{ value: string; onChange: (value: string) => void }> = ({
   value,
@@ -217,7 +239,7 @@ const LockedResult: FC<{ locked: Locked }> = ({ locked: { content, method } }) =
     {typeof content === "string" ? (
       <TextResult text={content} fileName="message.age" />
     ) : (
-      <FileResult content={content.blob} name={content.name} />
+      <FileResult outcome={content} />
     )}
     <div className="text-sm">
       <p className="font-extrabold">To Open It, They Need</p>
@@ -228,7 +250,7 @@ const LockedResult: FC<{ locked: Locked }> = ({ locked: { content, method } }) =
             ? "The password, sent another way, such as a phone call"
             : "Their own key file"}
         </li>
-        <li>Arke, on this page or as a program</li>
+        <li>Arke, on any device</li>
       </ul>
     </div>
     <Warning>

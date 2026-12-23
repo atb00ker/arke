@@ -14,6 +14,8 @@ pub enum Error {
     InsideSource(PathBuf),
     #[error("{} changed while it was being protected. Close the programs that use it and try again.", .0.display())]
     ChangedMeanwhile(PathBuf),
+    #[error("{} is not on this device yet, or not a real file. Copy it here first.", .0.display())]
+    NotOnDevice(PathBuf),
     #[error("The protected folder has an entry that could harm this computer: {0:?}")]
     UnsafeEntry(PathBuf),
     /// The path may come from a protected folder, so it is printed without control characters.
@@ -22,7 +24,21 @@ pub enum Error {
 }
 
 impl Error {
-    pub(crate) fn at(path: &Path) -> impl FnOnce(io::Error) -> Self {
+    /// Stays the same when the words change.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Arke(error) => error.code(),
+            Self::AlreadyExists(_) => "ALREADY_EXISTS",
+            Self::InsideSource(_) => "INSIDE_SOURCE",
+            Self::ChangedMeanwhile(_) => "CHANGED_MEANWHILE",
+            Self::NotOnDevice(_) => "NOT_ON_DEVICE",
+            Self::UnsafeEntry(_) => "UNSAFE_ENTRY",
+            Self::Path { .. } => "UNREADABLE",
+        }
+    }
+
+    /// Says which file a failure was about.
+    pub fn at(path: &Path) -> impl FnOnce(io::Error) -> Self {
         move |error| Self::Path {
             path: path.to_owned(),
             error,

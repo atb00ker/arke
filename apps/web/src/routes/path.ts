@@ -1,5 +1,9 @@
+import { isPhone } from "@web/device";
+
 const path = {
-  lockText: "/",
+  home: "/",
+  // The phone app starts with a page of its own, everything else with a text to lock.
+  lockText: isPhone ? "/lock/text" : "/",
   lockFile: "/lock/file",
   unlockText: "/unlock/text",
   unlockFile: "/unlock/file",

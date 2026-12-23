@@ -13,13 +13,15 @@ const { default: config } = await import(
   pathToFileURL(resolve(ROOT, "boundaries.config.mjs")).href
 );
 
-const { packages } = JSON.parse(
-  execFileSync("cargo", ["metadata", "--format-version", "1", "--no-deps"], {
-    cwd: ROOT,
+// The desktop and Android apps have a workspace of their own.
+const packages = [ROOT, resolve(ROOT, "packages/native")].flatMap((workspace) => {
+  const metadata = execFileSync("cargo", ["metadata", "--format-version", "1", "--no-deps"], {
+    cwd: workspace,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-  })
-);
+  });
+  return JSON.parse(metadata).packages;
+});
 
 /** Direct normal and build dependencies per workspace crate. */
 const dependencies = new Map(

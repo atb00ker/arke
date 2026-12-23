@@ -3,6 +3,7 @@ node_modules
 dist
 test-results
 packages/wasm/pkg
+apps/*/gen/schemas
 .DS_Store
 .idea
 CLAUDE.local.md

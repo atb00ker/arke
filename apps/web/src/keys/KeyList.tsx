@@ -2,7 +2,9 @@ import { Button } from "@web/components/Button";
 import { CopyButton } from "@web/components/CopyButton";
 import { Digits } from "@web/components/Digits";
 import { Icon } from "@web/components/Icon";
-import { saveFile, toFileName } from "@web/files";
+import { SaveTextButton } from "@web/components/SaveTextButton";
+import { isApp } from "@web/device";
+import { toFileName } from "@web/files";
 import {
   confirmKey,
   formatDate,
@@ -44,7 +46,8 @@ export const KeyList: FC<KeyListProps> = ({ onMakeLock, onMakeSigner, onAdd }) =
         empty="Nobody's key is here yet. Ask for their lock to protect things for them."
       />
       <p className="hint">
-        This browser remembers names and public parts only. Your key files are where you saved them.
+        {isApp ? "Arke" : "This browser"} remembers names and public parts only. Your key files are
+        where you saved them.
       </p>
     </div>
   );
@@ -108,13 +111,10 @@ const KeyRow: FC<{ saved: SavedKey }> = ({ saved }) => {
             {mine && (
               <>
                 <CopyButton text={saved.publicKey} label={`Copy ${PUBLIC_PART[saved.kind]}`} />
-                <Button
-                  onClick={() =>
-                    saveFile(saved.publicKey, `${toFileName(saved.name)}.${EXTENSION[saved.kind]}`)
-                  }
-                >
-                  Save As File
-                </Button>
+                <SaveTextButton
+                  text={saved.publicKey}
+                  name={`${toFileName(saved.name)}.${EXTENSION[saved.kind]}`}
+                />
               </>
             )}
             {!isConfirmed(saved) && (

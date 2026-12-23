@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark of docs/brand/logo/svg/arke-monochrome.svg, inside the adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.6"
+        android:scaleY="0.6"
+        android:translateX="15.6"
+        android:translateY="14.7">
+        <path
+            android:pathData="M42,58V42A22,22 0 0 1 86,42V58"
+            android:strokeWidth="11"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M36 54 H92 a10 10 0 0 1 10 10 V104 a10 10 0 0 1 -10 10 H36 a10 10 0 0 1 -10 -10 V64 a10 10 0 0 1 10 -10 ZM40 66 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM68 66 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM82 66 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM54 80 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM68 80 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM40 94 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM54 94 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM82 94 h1 a2 2 0 0 1 2 2 v6 a2 2 0 0 1 -2 2 h-1 a2 2 0 0 1 -2 -2 v-6 a2 2 0 0 1 2 -2 ZM49.5 71 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 ZM52.1 71 a2.9 2.9 0 1 0 5.8 0 a2.9 2.9 0 1 0 -5.8 0 ZM35.5 85 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 ZM38.1 85 a2.9 2.9 0 1 0 5.8 0 a2.9 2.9 0 1 0 -5.8 0 ZM77.5 85 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 ZM80.1 85 a2.9 2.9 0 1 0 5.8 0 a2.9 2.9 0 1 0 -5.8 0 ZM63.5 99 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 ZM66.1 99 a2.9 2.9 0 1 0 5.8 0 a2.9 2.9 0 1 0 -5.8 0 Z" />
+    </group>
+</vector>

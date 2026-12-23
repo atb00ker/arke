@@ -1,3 +1,5 @@
+import { isPhone } from "@web/device";
+import { paintBars } from "@web/device/phone";
 import type { Effort } from "@web/engine/worker";
 import { createStore } from "@web/store";
 
@@ -24,4 +26,5 @@ export function choosePreferences(changed: Partial<Preferences>): void {
   const next = { ...preferences.get(), ...changed };
   preferences.set(next);
   applyTheme(next.theme);
+  if (isPhone) paintBars();
 }

@@ -1,9 +1,10 @@
 import { Button } from "@web/components/Button";
 import { Digits } from "@web/components/Digits";
-import { FileField } from "@web/components/FileField";
 import { Icon } from "@web/components/Icon";
 import { Failure } from "@web/components/Message";
+import { SubjectField } from "@web/components/SubjectField";
 import { TextFileButton } from "@web/components/TextFileButton";
+import { checkFile, type Subject } from "@web/device/subject";
 import { run } from "@web/engine";
 import { useTask } from "@web/engine/useTask";
 import { confirmKey, isConfirmed, type SavedKey, savedKeys } from "@web/keys/store";
@@ -16,7 +17,7 @@ const CheckPage: FC<{ content: Content }> = ({ content }) => {
   const textId = useId();
   const signatureId = useId();
   const [text, setText] = useDraft("check");
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<Subject>();
   const [signature, setSignature] = useState("");
   const [refused, setRefused] = useState<string>();
   const [chosen, setChosen] = useState("");
@@ -27,7 +28,7 @@ const CheckPage: FC<{ content: Content }> = ({ content }) => {
   const signer =
     signers.find((key) => key.publicKey === chosen) ??
     (signers.length === 1 ? signers[0] : undefined);
-  const subject = content === "text" ? text && new Blob([text]) : file;
+  const subject = content === "text" ? text : file;
   const ready = Boolean(subject && signature.trim() && signer);
 
   const changing =
@@ -39,7 +40,11 @@ const CheckPage: FC<{ content: Content }> = ({ content }) => {
 
   const check = () => {
     if (!subject || !signer || !ready || task.status === "busy") return;
-    task.start(() => run("check", subject, signature, signer.publicKey));
+    task.start(() =>
+      typeof subject === "string"
+        ? run("check", new Blob([subject]), signature, signer.publicKey)
+        : checkFile(subject, signature, signer.publicKey)
+    );
   };
 
   return (
@@ -64,7 +69,7 @@ const CheckPage: FC<{ content: Content }> = ({ content }) => {
           ) : (
             <>
               <h2 className="panel-title">File And Signature</h2>
-              <FileField label="File To Check" file={file} onChange={changing(setFile)} />
+              <SubjectField label="File To Check" subject={file} onChange={changing(setFile)} />
             </>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">

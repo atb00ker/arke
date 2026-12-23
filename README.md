@@ -13,9 +13,19 @@
 
 Safe cryptography for people who do not want to learn cryptography. Protect a message, a file or a folder with a password or a key file, and sign things so that others know they are from you. Everything happens on your device, without an account.
 
-The web app, the command line tool, the library and an optional web service are here. The desktop and Android apps come next ([issues](https://github.com/atb00ker/arke/issues)).
+There are apps for Linux and Android, a web app, a command line tool, a library and an optional web service.
 
 [How Arke protects](docs/how-it-works.md) explains it without jargon, also what happens when a password or key file is lost. **Then the content is lost too, so keep a copy.**
+
+## Apps
+
+| App | Get it | Works on |
+| --- | --- | --- |
+| [Linux](apps/dap/README.md) | `make deb` | Text, files and whole folders |
+| [Android](apps/apk/README.md) | `make apk` | Text, files and whole folders |
+| [Web](docs/web.md) | `make web` | Text and files up to 512 MiB |
+
+There is no release yet. Every run of the [workflow](https://github.com/atb00ker/arke/actions/workflows/apps.yml) keeps both packages for a week.
 
 ## Web App
 
@@ -57,7 +67,10 @@ assert_eq!(open_text(&shared, &Secret::from(password))?, "Meet me at noon");
 | [`packages/core`](packages/core/src/lib.rs) | The library `arke`: messages, streams, passwords, key files, signatures |
 | [`packages/files`](packages/files/src/lib.rs) | Files and folders on this device |
 | [`packages/wasm`](packages/wasm/src/lib.rs) | The library for web pages. `make wasm` builds it into `packages/wasm/pkg` |
-| [`apps/web`](docs/web.md) | The web app |
+| [`packages/native`](packages/native/README.md) | What the apps add to the web app |
+| [`apps/web`](docs/web.md) | The web app, which is also the screens of the apps |
+| [`apps/dap`](apps/dap/README.md) | The desktop app for Linux |
+| [`apps/apk`](apps/apk/README.md) | The Android app |
 | [`apps/cli`](apps/cli) | The command line tool |
 | [`apps/api`](docs/service.md) | The optional web service. Content sent to it leaves the device |
 

@@ -19,9 +19,10 @@ All rules live in one Rust library, `packages/core`. It reads and writes streams
 | `packages/wasm` (`arke-wasm`) | The library for web pages, as WebAssembly |
 | `apps/cli` (`arke`) | The command line tool |
 | `apps/web` | The screens in a browser ([ADR 004](004-web-app.md)) |
+| `packages/native` (`arke-native`) | Files and folders for the screens, in the apps ([ADR 005](005-apps.md)) |
+| `apps/dap` (`arke-dap`) | The desktop app for Linux |
+| `apps/apk` (`arke-apk`) | The Android app |
 | `apps/api` (`server`) | The optional web service ([ADR 003](003-optional-service.md)) |
-
-The template's folders `apps/dap` and `apps/apk` are the places for the screens of #10 and #8.
 
 These parts of the template do not apply, because there are no accounts and nothing is stored: RSAuth, `packages/database`, migrations, seeds, and the domain, contract and repository layers. The checks, the workflows, the import rules and the boundary script are the template's.
 

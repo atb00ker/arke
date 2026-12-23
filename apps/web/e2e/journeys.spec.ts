@@ -112,7 +112,7 @@ test("locks a file for a person who opens it with their key file", async ({ brow
 
   await sam.goto("/unlock/file");
   await sam.getByLabel("File To Unlock").setInputFiles(asUpload(locked));
-  await sam.getByLabel("Choose File").setInputFiles(asUpload(key.secret));
+  await sam.getByLabel("Choose Key File").setInputFiles(asUpload(key.secret));
   await sam.getByLabel("Password Of The File").fill(PASSWORD);
   await sam.getByRole("button", { name: "Unlock File" }).click();
   const opened = await download(sam, sam.getByRole("button", { name: "Save File" }));
@@ -131,7 +131,7 @@ test("signs a text, and finds a change", async ({ page }) => {
   await page.goto("/sign/text");
   const key = await makeKey(page, "Signing Key", "Meera");
   await page.getByLabel("Text To Sign").fill(TEXT);
-  await page.getByLabel("Choose File").setInputFiles(asUpload(key.secret));
+  await page.getByLabel("Choose Key File").setInputFiles(asUpload(key.secret));
   await page.getByLabel("Password Of The File").fill(PASSWORD);
   await page.getByLabel("Note").fill("For Sam");
   await page.getByRole("button", { name: "Sign Text" }).click();

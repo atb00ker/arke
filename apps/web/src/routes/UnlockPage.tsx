@@ -1,20 +1,27 @@
 import { Button } from "@web/components/Button";
-import { FileField } from "@web/components/FileField";
 import { Icon } from "@web/components/Icon";
 import { Failure } from "@web/components/Message";
 import { PasswordField } from "@web/components/PasswordField";
 import { FileResult, Result, TextResult } from "@web/components/Result";
+import { SubjectField } from "@web/components/SubjectField";
 import { TextFileButton } from "@web/components/TextFileButton";
+import { isPhone } from "@web/device";
+import {
+  fileNeedsKeyFile,
+  isReady,
+  type Outcome,
+  type Subject,
+  unlockFile,
+} from "@web/device/subject";
 import { run } from "@web/engine";
 import { type Task, useReading, useTask } from "@web/engine/useTask";
 import type { Secret } from "@web/engine/worker";
-import { openedName } from "@web/files";
 import { type ChosenKeyFile, KeyFileField } from "@web/keys/KeyFileField";
 import { ActionPage, type Content } from "@web/routes/ActionPage";
 import { useDraft } from "@web/routes/drafts";
 import { type FC, useId, useState } from "react";
 
-type Opened = string | { blob: Blob; name: string; isFolder: boolean };
+type Opened = string | Outcome;
 
 const WRONG_SECRETS = {
   WRONG_PASSWORD: {
@@ -42,7 +49,7 @@ function toSecret(given: string | ChosenKeyFile | undefined): Secret | undefined
 
 const UnlockPage: FC<{ content: Content }> = ({ content }) => {
   const [text, setText] = useDraft("unlock");
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<Subject>();
   const [password, setPassword] = useState("");
   const [keyFile, setKeyFile] = useState<ChosenKeyFile>();
   const task = useTask<Opened>();
@@ -51,15 +58,16 @@ const UnlockPage: FC<{ content: Content }> = ({ content }) => {
   const needsKeyFile = useReading(
     subject
       ? () =>
-          typeof subject === "string"
-            ? run("textNeedsKeyFile", subject)
-            : run("fileNeedsKeyFile", subject)
+          typeof subject === "string" ? run("textNeedsKeyFile", subject) : fileNeedsKeyFile(subject)
       : undefined,
     subject
   );
   const withKeyFile = needsKeyFile.value === true;
   const secret = withKeyFile ? toSecret(keyFile) : toSecret(password);
-  const ready = needsKeyFile.value !== undefined && secret !== undefined;
+  const ready =
+    needsKeyFile.value !== undefined &&
+    secret !== undefined &&
+    (typeof subject === "string" || isReady(subject));
 
   const changing =
     <Value,>(set: (value: Value) => void) =>
@@ -72,8 +80,7 @@ const UnlockPage: FC<{ content: Content }> = ({ content }) => {
     if (!ready || !secret || !subject || task.status === "busy") return;
     task.start(async () => {
       if (typeof subject === "string") return run("openText", subject, secret);
-      const blob = await run("openFile", subject, secret);
-      return { blob, ...(await openedName(subject.name, blob)) };
+      return unlockFile(subject, secret);
     });
   };
 
@@ -89,11 +96,12 @@ const UnlockPage: FC<{ content: Content }> = ({ content }) => {
           ) : (
             <>
               <h2 className="panel-title">Locked File</h2>
-              <FileField
+              <SubjectField
                 label="File To Unlock"
                 hint="Its name usually ends in .age"
-                file={file}
+                subject={file}
                 onChange={changing(setFile)}
+                placeLabel="Unlock Into"
               />
             </>
           )}
@@ -107,10 +115,12 @@ const UnlockPage: FC<{ content: Content }> = ({ content }) => {
           {task.status === "done" ? (
             <OpenedResult opened={task.result} />
           ) : (
-            <p className="flex min-h-36 items-center justify-center gap-3 rounded-[10px] border border-dashed border-line p-4 text-muted">
-              <Icon name="lock" size={20} />
-              The unlocked {content} will show here
-            </p>
+            !isPhone && (
+              <p className="flex min-h-36 items-center justify-center gap-3 rounded-[10px] border border-dashed border-line p-4 text-muted">
+                <Icon name="lock" size={20} />
+                The unlocked {content} will show here
+              </p>
+            )
           )}
         </>
       }
@@ -194,7 +204,7 @@ const LockedText: FC<{ value: string; onChange: (value: string) => void }> = ({
     try {
       change(await navigator.clipboard.readText());
     } catch {
-      setRefused("The browser did not allow it. Click into the box and paste there.");
+      setRefused("Arke may not read the clipboard here. Go into the box and paste there.");
     }
   };
 
@@ -232,8 +242,8 @@ const OpenedResult: FC<{ opened: Opened }> = ({ opened }) => (
       <TextResult text={opened} fileName="message.txt" code={false} />
     ) : (
       <>
-        <FileResult content={opened.blob} name={opened.name} />
-        {opened.isFolder && (
+        <FileResult outcome={opened} />
+        {"blob" in opened && opened.isFolder && (
           <p className="hint">
             This is a whole folder, as one .tar file. Most computers unpack it with a double click.
           </p>

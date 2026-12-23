@@ -1,0 +1,82 @@
+[package]
+name = "arke-native"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "What the desktop and Android apps give the web app: files and whole folders on this device"
+
+# The apps' own workspace: they need WebKitGTK or the Android NDK, which nothing else here does.
+# One lock file keeps Tauri in step across the apps.
+[workspace]
+resolver = "3"
+members = [".", "../../apps/apk", "../../apps/dap"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "MIT"
+repository = "https://github.com/atb00ker/arke"
+publish = false
+
+[workspace.dependencies]
+arke = { path = "../core" }
+arke-files = { path = "../files" }
+arke-native = { path = "." }
+
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+tauri = "2.13.0"
+tauri-build = "2.8.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+tempfile = "3.23.0"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+allow_attributes = "deny"
+dbg_macro = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+todo = "warn"
+unwrap_used = "warn"
+
+# Password protection takes seconds in tests without optimization.
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true
+
+[dependencies]
+arke.workspace = true
+arke-files.workspace = true
+serde.workspace = true
+tauri.workspace = true
+tauri-plugin-opener.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+serde_json.workspace = true
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+tauri-plugin-dialog.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
