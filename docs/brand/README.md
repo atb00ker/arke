@@ -50,3 +50,7 @@ Sora Bold for the name and headings, Manrope for text, IBM Plex Mono for protect
 - Keep free space of a quarter of the icon's width around the logo.
 - Do not stretch, tilt or recolor it, and add no shadow or gradient.
 - Write the name as "Arke".
+
+## Trademark
+
+The Arke™ name and logo are trademarks of this project. The repository's license does not cover them or the image files in this folder, and nobody may use them for another project. See [TRADEMARKS.md](../../TRADEMARKS.md).
