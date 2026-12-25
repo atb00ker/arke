@@ -16,6 +16,7 @@ Arke lets people protect and sign messages, files and folders without knowing cr
 - The apps show the pages of `apps/web`. A page asks `packages/native` through `src/device` and gets a number for a file or folder, never its path. The Android app has no permission, not even for the internet ([ADR 005](docs/adr/005-apps.md)).
 - Rust uses `crate::` paths (no `super::` outside test modules).
 - No backward compatibility before `1.0.0`: delete old code instead of supporting it. Files that people made must still open.
+- Dependency updates do not wait before `1.0.0`. The change that sets that version turns the wait back on, as the [DotMCP dependency updates skill](https://github.com/atb00ker/dotmcp/blob/main/development/skills/dependency-updates/SKILL.md) describes.
 
 ## Checks
 
