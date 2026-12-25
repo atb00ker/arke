@@ -1,4 +1,4 @@
-//! Arke for Linux (`apps/dap/README.md`): the web app in a window, with what `packages/native`
+//! Arke for Linux (`apps/dca/README.md`): the web app in a window, with what `packages/native`
 //! adds to it.
 
 use tauri::Manager;

@@ -21,7 +21,7 @@ There are apps for Linux and Android, a web app, a command line tool, a library 
 
 | App | Get it | Works on |
 | --- | --- | --- |
-| [Linux](apps/dap/README.md) | `make deb` | Text, files and whole folders |
+| [Linux](apps/dca/README.md) | `make deb` | Text, files and whole folders |
 | [Android](apps/apk/README.md) | `make apk` | Text, files and whole folders |
 | [Web](docs/web.md) | `make web` | Text and files up to 512 MiB |
 
@@ -69,7 +69,7 @@ assert_eq!(open_text(&shared, &Secret::from(password))?, "Meet me at noon");
 | [`packages/wasm`](packages/wasm/src/lib.rs) | The library for web pages. `make wasm` builds it into `packages/wasm/pkg` |
 | [`packages/native`](packages/native/README.md) | What the apps add to the web app |
 | [`apps/web`](docs/web.md) | The web app, which is also the screens of the apps |
-| [`apps/dap`](apps/dap/README.md) | The desktop app for Linux |
+| [`apps/dca`](apps/dca/README.md) | The desktop app for Linux |
 | [`apps/apk`](apps/apk/README.md) | The Android app |
 | [`apps/cli`](apps/cli) | The command line tool |
 | [`apps/api`](docs/service.md) | The optional web service. Content sent to it leaves the device |

@@ -17,7 +17,7 @@ help:
 	@echo "  web-dev       Run the web app on port 4000"
 	@echo "  web-test      Try the built web app in Google Chrome"
 	@echo "  native-check  Format, lint and test the desktop and Android apps (packages/native/README.md)"
-	@echo "  deb           Build the desktop app for Linux (apps/dap/README.md)"
+	@echo "  deb           Build the desktop app for Linux (apps/dca/README.md)"
 	@echo "  desktop-test  Try the desktop app in its own window"
 	@echo "  apk           Build the Android app (apps/apk/README.md)"
 	@echo "  server        Run the optional web service on port 3000"
@@ -63,10 +63,10 @@ native-check:
 	cargo test $(NATIVE) --workspace --locked
 
 deb: web
-	pnpm --filter @arke/dap tauri build --bundles deb
+	pnpm --filter @arke/dca tauri build --bundles deb
 
 desktop-test: web
-	cargo build $(NATIVE) -p arke-dap --features custom-protocol
+	cargo build $(NATIVE) -p arke-dca --features custom-protocol
 	bash scripts/linux-desktop.sh pnpm --filter @arke/web test:linux
 
 apk: web
