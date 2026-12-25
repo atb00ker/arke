@@ -81,3 +81,5 @@ assert_eq!(open_text(&shared, &Secret::from(password))?, "Meet me at noon");
 No outside expert has reviewed Arke. The cryptography comes from established libraries, and the choices around it are written down in [ADR 002](docs/adr/002-formats-and-defaults.md).
 
 [MIT](LICENSE)
+
+The Arke™ name and logo are trademarks of this project and are not covered by the license. See [TRADEMARKS.md](TRADEMARKS.md) before using them anywhere else.
