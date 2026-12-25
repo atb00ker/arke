@@ -20,7 +20,7 @@ All rules live in one Rust library, `packages/core`. It reads and writes streams
 | `apps/cli` (`arke`) | The command line tool |
 | `apps/web` | The screens in a browser ([ADR 004](004-web-app.md)) |
 | `packages/native` (`arke-native`) | Files and folders for the screens, in the apps ([ADR 005](005-apps.md)) |
-| `apps/dap` (`arke-dap`) | The desktop app for Linux |
+| `apps/dca` (`arke-dca`) | The desktop app for Linux |
 | `apps/apk` (`arke-apk`) | The Android app |
 | `apps/api` (`server`) | The optional web service ([ADR 003](003-optional-service.md)) |
 

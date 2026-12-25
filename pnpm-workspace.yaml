@@ -1,6 +1,6 @@
 packages:
   - apps/apk
-  - apps/dap
+  - apps/dca
   - apps/web
 
 # New versions do not wait before 1.0.0, see the DotMCP dependency updates skill.

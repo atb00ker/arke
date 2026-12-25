@@ -132,7 +132,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-dap"
+name = "arke-dca"
 version = "0.1.0"
 dependencies = [
  "arke-native",

@@ -12,7 +12,7 @@ description = "What the desktop and Android apps give the web app: files and who
 # One lock file keeps Tauri in step across the apps.
 [workspace]
 resolver = "3"
-members = [".", "../../apps/apk", "../../apps/dap"]
+members = [".", "../../apps/apk", "../../apps/dca"]
 
 [workspace.package]
 version = "0.1.0"

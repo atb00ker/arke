@@ -72,8 +72,8 @@ export default {
     {
       name: "desktop-app-is-a-window",
       severity: "error",
-      comment: "apps/dap only starts the window. Everything else is in packages/native",
-      from: "arke-dap",
+      comment: "apps/dca only starts the window. Everything else is in packages/native",
+      from: "arke-dca",
       to: [...NATIVE_NETWORK, ...CRYPTOGRAPHY, "arke", "arke-api", "arke-files"],
     },
     {
