@@ -97,7 +97,9 @@ def bare(body, size=128, view=VIEW):
 
 
 def nested(body, size=128):
-    return f'<svg width="{size}" height="{size}" viewBox="{VIEW}">{body}</svg>'
+    """The mark as a group, because an inner <svg> would need a title of its own."""
+    x, y, side, _ = map(float, VIEW.split())
+    return f'<g transform="scale({size / side:.6g}) translate({-x:g} {-y:g})">{body}</g>'
 
 
 def tile(color, radius=28, edge=None):
