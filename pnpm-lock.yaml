@@ -30,11 +30,11 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/sora':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/ibm-plex-mono':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
@@ -163,11 +163,11 @@ packages:
   '@fontsource-variable/manrope@6.0.0':
     resolution: {integrity: sha512-O4giCPekPifcPoOHtKctNVySRelMBhV90JWQr5hWvU/nwRndJ2vl18owMAxeGh4mn2FY2L4+nEyBKLt2wxm9nQ==}
 
-  '@fontsource-variable/sora@6.0.0':
-    resolution: {integrity: sha512-08eiY1S9OmeDFLQzVQoXTZPUG1flmip/ROv8GdSluPOxgdjqaJkmRgCmsdVL0QBcylw9wPEPQ8+NLZNoHcBG2w==}
+  '@fontsource-variable/sora@6.0.1':
+    resolution: {integrity: sha512-2lR01TEB80A3p6GrdMnoKtjLsKVXVmaZgHQOK6ARSz0o7HJ+IWPdOIwbgRO+X+LP1508+PIUVCoa4oqBqkYOpw==}
 
-  '@fontsource/ibm-plex-mono@6.0.0':
-    resolution: {integrity: sha512-tx9ksbWJzCJLroqro+mscU1O82pkhY1EnMmzToY6GPJ+wmVPYiQfgykYzzk/XX59PP0PexpbpDZANHbidMAsQw==}
+  '@fontsource/ibm-plex-mono@6.0.1':
+    resolution: {integrity: sha512-toZqdB27XPNgxVFgI9Tb+plJW+bYpppIKFObbFZCG31Vf5RC3e5xvRK1n7vxTTVGf3Z7qfHvFmTZ/GaawWpY5w==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -876,9 +876,9 @@ snapshots:
 
   '@fontsource-variable/manrope@6.0.0': {}
 
-  '@fontsource-variable/sora@6.0.0': {}
+  '@fontsource-variable/sora@6.0.1': {}
 
-  '@fontsource/ibm-plex-mono@6.0.0': {}
+  '@fontsource/ibm-plex-mono@6.0.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
